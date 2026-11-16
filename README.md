@@ -3,41 +3,43 @@
 **Duboko učenje za otkrivanje složenih mreža finansijskih anomalija**  
 Projekt iz predmeta *Metode primjene vještačke inteligencije (MPVI)*.
 
-FinGraph AI istražuje mogućnost detekcije nezakonitih Bitcoin transakcija primjenom mašinskog i dubokog učenja nad grafovskim podacima. Na Elliptic++ skupu podataka upoređuju se XGBoost, višeslojna neuronska mreža (MLP) i GraphSAGE, s ciljem ispitivanja doprinosa mrežne strukture, karakteristika transakcija i postupaka predobrade kvalitetu klasifikacije.
+FinGraph AI istražuje detekciju nezakonitih Bitcoin transakcija primjenom mašinskog i dubokog učenja nad grafovskim podacima. Na Elliptic++ skupu podataka upoređuju se XGBoost, MLP, GraphSAGE, HeteroGraphSAGE i predloženi RATH-FinTrace model. Cilj je ispitati doprinos transakcijskih karakteristika, grafovske strukture, adresnih interakcija i vremenskog konteksta detekciji finansijskih anomalija.
 
-Poseban fokus istraživanja jeste **vremenska generalizacija modela**, odnosno njihova sposobnost prepoznavanja nezakonitih transakcija u kasnijim vremenskim periodima.
+Poseban fokus je **vremenska generalizacija** modela i prelazak s klasifikacije pojedinačnih transakcija na otkrivanje povezanih visokorizičnih mreža.
 
-**Trenutni status:** završeno je pet eksperimenata koji obuhvataju početno treniranje i poređenje modela, eksplorativnu analizu podataka, vremensku evaluaciju, dijagnostiku promjena distribucija te sistematsku optimizaciju ulaznih karakteristika, predobrade i hiperparametara. Završna evaluacija pokazala je značajno poboljšanje MLP i GraphSAGE modela, ali i potvrdila da problem generalizacije nakon vremenskog koraka 42 ostaje otvoren.
+**Trenutni status:** završeno je šest eksperimenata. RATH-FinTrace ostvaruje najveći prosječni testni PR-AUC među ispitanim modelima (0,5832), ali problem generalizacije nakon koraka 42 ostaje otvoren. Sljedeći korak je Eksperiment 7 — otkrivanje i rangiranje složenih mreža potencijalno anomalnih aktivnosti.
 
 ## Dataset
 
-Koristi se [Elliptic++ Transactions Dataset](https://github.com/git-disl/EllipticPlusPlus), koji sadrži:
+Koristi se [Elliptic++](https://github.com/git-disl/EllipticPlusPlus), uključujući Transactions i, od šestog eksperimenta, Actors dio.
 
 | Podatak | Vrijednost |
 |---|---:|
-| Transakcije (čvorovi) | 203.769 |
-| Usmjerene veze | 234.355 |
-| Ulazne karakteristike | 182 |
+| Transakcije | 203.769 |
+| Transaction–Transaction veze | 234.355 |
+| Transakcijske karakteristike | 182 |
 | Vremenski koraci | 49 |
-| Illicit transakcije | 4.545 |
-| Licit transakcije | 42.019 |
-| Unknown transakcije | 157.205 |
+| Illicit / licit / unknown transakcije | 4.545 / 42.019 / 157.205 |
+| Jedinstvene Bitcoin adrese | 822.942 |
+| Actors zapisi | 1.268.260 |
+| Address–Transaction veze | 477.117 |
+| Transaction–Address veze | 837.124 |
+| Address–Address redovi | 2.868.964 |
+| Originalne numeričke karakteristike adresa | 55 |
 
-Izvorne oznake `1 = illicit`, `2 = licit` i `3 = unknown` interno se mapiraju na `1`, `0` i `-1`.
+Izvorne oznake `1 = illicit`, `2 = licit`, `3 = unknown` interno se mapiraju na `1`, `0` i `-1`. Unknown transakcije ne koriste se kao negativni primjeri, ali ostaju dio grafovskog konteksta.
 
-Transakcije s nepoznatom oznakom ne koriste se kao negativni primjeri, ali mogu učestvovati kao neoznačeni čvorovi u grafovskom kontekstu.
+Actors označava Bitcoin adrese, ne nužno osobe ili organizacije. U Eksperimentu 6 originalne adresne karakteristike i oznake adresa nisu ulazi modela zbog rizika vremenskog curenja informacija. Umjesto njih koriste se strukturni i historijski pokazatelji izvedeni iz grafovskih relacija.
 
 ### Vremenska podjela
 
-Osnovna hronološka podjela:
-
-| Skup | Vremenski koraci | Označene transakcije | Illicit |
+| Skup | Koraci | Označene transakcije | Illicit |
 |---|---|---:|---:|
 | Trening | 1–34 | 29.894 | 3.462 |
 | Validacija | 35–41 | 7.829 | 675 |
 | Test | 42–49 | 8.841 | 408 |
 
-Za razvoj i optimizaciju modela koriste se dodatne hronološke podjele:
+U eksperimentima 4 i 5 korištene su dodatne razvojne podjele radi analize stabilnosti i optimizacije:
 
 | Podjela | Trening | Validacija |
 |---|---|---|
@@ -45,239 +47,169 @@ Za razvoj i optimizaciju modela koriste se dodatne hronološke podjele:
 | B | 1–27 | 28–34 |
 | C | 1–34 | 35–41 |
 
-Sve transformacije podataka prilagođavaju se isključivo trening periodu. Klasifikacijski pragovi i najbolja epoha neuronskih modela biraju se na validacijskim podacima.
+Eksperiment 6 koristi osnovnu zajedničku hronološku podjelu, bez ponavljanja svih razvojnih podjela. Transformacije podataka prilagođavaju se isključivo trening periodu; najbolja epoha i klasifikacijski prag biraju se na validaciji.
 
-**Napomena:** originalni testni period 42–49 već je analiziran tokom prethodnih eksperimenata. Zbog toga kasnija poređenja na tom periodu predstavljaju retrospektivnu evaluaciju, a ne potpuno nezavisnu potvrdu generalizacije.
+**Napomena:** testni period 42–49 već je analiziran u prethodnim eksperimentima. Poređenja predstavljaju retrospektivnu evaluaciju na zajedničkom historijskom benchmarku, a ne potpuno nezavisnu potvrdu generalizacije.
 
 ### Priprema podataka
 
-Originalni CSV podaci preuzimaju se iz [foldera autora Elliptic++ skupa](https://drive.google.com/drive/folders/1MRPXz79Lu_JGLlJ21MDfML44dKN9R08l?usp=sharing) i smještaju u `data/raw/`:
+Originalne CSV datoteke preuzeti iz [foldera autora Elliptic++ skupa](https://drive.google.com/drive/folders/1MRPXz79Lu_JGLlJ21MDfML44dKN9R08l?usp=sharing) i smjestiti u `data/raw/`:
 
 ```text
 data/raw/
 ├── txs_features.csv
 ├── txs_classes.csv
-└── txs_edgelist.csv
+├── txs_edgelist.csv
+├── actors/
+├──── wallets_features.csv
+├──── wallets_classes.csv
+├──── AddrAddr_edgelist.csv
+├──── AddrTx_edgelist.csv
+└──── TxAddr_edgelist.csv
 ```
 
-Sirovi podaci nisu uključeni u Git repozitorij.
+Prve tri datoteke dovoljne su za eksperimente 1–5; Eksperiment 6 zahtijeva svih osam. Sirovi podaci nisu uključeni u Git repozitorij.
 
 ## Implementacija
 
-Projekat je organizovan kao Python paket `fingraph`.
+Projekat je organizovan kao Python paket `fingraph` u direktoriju `src/`.
 
 | Komponenta | Opis |
 |---|---|
-| `data.py`, `audit.py` | Učitavanje, provjera integriteta i eksplorativni pregled podataka |
-| `splits.py` | Hronološka podjela podataka i vremensko filtriranje grafovskih veza |
-| `baseline.py` | Referentni XGBoost model |
-| `gnn.py` | Dvoslojni GraphSAGE model |
-| `mlp.py` | MLP model bez eksplicitne propagacije kroz graf |
-| `metrics.py` | PR-AUC, ROC-AUC, precision, recall, F1 i top-k metrike |
-| `temporal.py` | Evaluacija i poređenje predikcija po vremenskim koracima |
-| `phase05.py` | Ablacija karakteristika, predobrada i eksperimentalne konfiguracije |
-| `phase05_stage_C.py` | Kombinovanje konfiguracija, analiza stabilnosti i podešavanje hiperparametara |
+| `data.py`, `audit.py` | Učitavanje, integritet i eksplorativni pregled |
+| `splits.py` | Hronološke podjele i vremensko filtriranje veza |
+| `baseline.py`, `gnn.py`, `mlp.py` | XGBoost, GraphSAGE i MLP |
+| `metrics.py`, `temporal.py` | Klasifikacijske metrike, top-k i vremenska evaluacija |
+| `phase05.py`, `phase05_stage_C.py` | Ablacije, predobrada, stabilnost i tuning |
+| `hetero_data.py` | Audit i povezivanje Transactions/Actors podataka |
+| `hetero_temporal.py` | Heterogeni snapshotovi i historijski pokazatelji |
+| `hetero_models.py` | GraphSAGE, HeteroGraphSAGE i RATH-FinTrace |
+| `hetero_training.py`, `hetero_evaluation.py` | Zajednički trening, checkpointi i evaluacija |
+| `hetero_final.py` | Tuning, ablacija memorije, seedovi, finalni test i izvoz |
 
-Završna evaluacija petog eksperimenta implementirana je direktno u odgovarajućem Colab notebooku.
-
-Eksperimenti se izvode u **Google Colabu**, koristeći Python, PyTorch, PyTorch Geometric, scikit-learn i XGBoost.
+Eksperimenti se izvode u Google Colabu koristeći Python, PyTorch, PyTorch Geometric, scikit-learn, XGBoost i DuckDB.
 
 ### Notebookovi
 
-| Notebook | Sadržaj |
+| Notebook (`notebooks/`) | Sadržaj |
 |---|---|
-| `00_colab_quickstart.ipynb` | Početna verzija okruženja |
-| `01_colab_quickstart.ipynb` | Audit dataseta i početni XGBoost i GraphSAGE modeli |
-| `01_eda_and_results_analysis.ipynb` | Eksplorativna analiza podataka i početnih rezultata |
-| `02_temporal_evaluation_and_baselines.ipynb` | MLP i vremenska evaluacija tri modela |
-| `03_phase04_diagnostics.ipynb` | Dijagnostika vremenske generalizacije i dodatne hronološke podjele |
-| `04_phase05_ablation_preprocessing_tuning.ipynb` | Ablacija karakteristika, predobrada, tuning, stabilnost i završna testna evaluacija |
+| `00_colab_quickstart.ipynb` | Početno okruženje |
+| `01_colab_quickstart.ipynb` | Audit i početni XGBoost/GraphSAGE |
+| `01_eda_and_results_analysis.ipynb` | EDA i analiza početnih rezultata |
+| `02_temporal_evaluation_and_baselines.ipynb` | MLP i vremenska evaluacija |
+| `03_phase04_diagnostics.ipynb` | Dijagnostika i dodatne hronološke podjele |
+| `04_phase05_ablation_preprocessing_tuning.ipynb` | Ablacija, predobrada, tuning i finalni test |
+| `05_phase06_actors_audit.ipynb` | Audit i detaljna analiza Actors podataka |
+| `05b_phase06_models_training_evaluation.ipynb` | Heterogeni graf, tri modela, trening i završna evaluacija |
 
 ## Pregled eksperimenata
 
 ### Eksperiment 1 — početni modeli
 
-Implementirani su XGBoost i GraphSAGE, uz hronološku podjelu podataka.
+Implementirani su XGBoost i GraphSAGE na istoj hronološkoj podjeli. XGBoost koristi numeričke karakteristike, dok GraphSAGE dodatno agregira informacije susjednih transakcija. Testni PR-AUC iznosio je 0,5675 za XGBoost i 0,3891 za GraphSAGE.
 
-XGBoost koristi numeričke karakteristike transakcija, dok GraphSAGE dodatno koristi informacije iz njihovog grafovskog susjedstva.
+### Eksperiment 2 — eksplorativna analiza
 
-Na originalnom testnom periodu XGBoost je ostvario PR-AUC od **0,5675**, a GraphSAGE **0,3891**.
-
-### Eksperiment 2 — eksplorativna analiza podataka
-
-Provedena je analiza raspodjele klasa, nedostajućih vrijednosti, numeričkih karakteristika, vremenskih promjena i strukture transakcijskog grafa.
-
-Utvrđena je izražena neravnoteža klasa i promjenjiva zastupljenost nezakonitih transakcija kroz vrijeme.
-
-Također je potvrđeno da se svih 234.355 transakcijskih veza nalazi unutar pojedinačnih vremenskih koraka, bez direktnih veza između različitih perioda.
+Analizirane su raspodjele klasa, nedostajuće vrijednosti, karakteristike i grafovska struktura. Utvrđene su izražena klasna neravnoteža i vremenske promjene. Svih 234.355 transakcijskih veza nalazi se unutar pojedinačnih vremenskih koraka, bez direktnih veza između različitih perioda.
 
 ### Eksperiment 3 — MLP i vremenska evaluacija
 
-Implementiran je MLP kao dodatni referentni neuronski model.
-
-Sva tri modela analizirana su na istim testnim transakcijama, uz evaluaciju po pojedinačnim vremenskim koracima.
-
-Rezultati su pokazali da modeli najveći dio nezakonitih transakcija prepoznaju u koraku 42, dok se nakon tog koraka uspješnost značajno smanjuje.
+Uveden je MLP kao neuronska referenca bez eksplicitne propagacije kroz graf. Poređenje sva tri modela pokazalo je da najveći dio uspješnih detekcija potiče iz koraka 42, dok uspješnost u koracima 43–49 naglo opada.
 
 ### Eksperiment 4 — dijagnostika vremenske generalizacije
 
-Detaljnije su analizirani:
+Analizirani su distribucijski pomaci, skorovi, pragovi, kalibracija, top-k metrike, lokalni visokorizični podgrafovi i dodatne hronološke podjele. Kod nezakonitih transakcija 150 od 182 karakteristike ima Kolmogorov–Smirnov statistiku iznad 0,2 između trening perioda i koraka 43–49. Ovaj nalaz ukazuje na promjene distribucija, ali ne utvrđuje njihov uzročni doprinos padu performansi.
 
-- promjene distribucija karakteristika kroz vrijeme;
-- predikcijski skorovi i klasifikacijski pragovi;
-- Precision@K i Recall@K;
-- kalibracija predikcija;
-- grafovska struktura i visokorizični podgrafovi;
-- stabilnost početnih modela na dodatnim hronološkim podjelama.
+[Detalji Eksperimenta 4](docs/README_EXPERIMENT_04.md)
 
-Posebno je značajan nalaz da kod nezakonitih transakcija **150 od 182 karakteristike** ima Kolmogorov–Smirnov statistiku veću od 0,2 pri poređenju trening perioda i koraka 43–49.
+### Eksperiment 5 — ablacija, predobrada i optimizacija
 
-Ovaj rezultat ukazuje na izražene promjene karakteristika pozitivne klase (*distribution shift*), koje mogu doprinositi slabijoj generalizaciji.
+| Faza | Aktivnosti |
+|---|---|
+| A | Šest skupova karakteristika (sve, bez agregiranih, lokalne, agregirane, imenovane, PCA 95%); 54 treninga |
+| B | StandardScaler, RobustScaler, logaritamska/robust predobrada, QuantileTransformer i Yeo–Johnson; 36 novih treninga |
+| C | Kombinovanje karakteristika i predobrade (81 trening) te ciljani tuning (108 treninga) na tri podjele i tri seeda |
+| C.4 | Završna evaluacija četiri konfiguracije kroz tri seeda (12 treninga) |
 
-Dodatne hronološke evaluacije pokazale su značajne oscilacije rezultata između vremenskih perioda.
+Kvantilska transformacija značajno je poboljšala prosječni razvojni PR-AUC MLP-a (0,6960 → 0,9030) i GraphSAGE-a (0,6673 → 0,8587). PCA nije poboljšala rezultate. Najuspješnija neuronska konfiguracija koristi svih 182 karakteristike uz kvantilsku transformaciju. MLP je dodatno poboljšan dužim treningom i smanjenim ponderom pozitivne klase, dok je za GraphSAGE zadržana dvoslojna arhitektura s treningom do 120 epoha.
 
-### Eksperiment 5 — ablacija, predobrada i optimizacija modela
-
-Peti eksperiment usmjeren je na sistematsko poboljšanje XGBoost, MLP i GraphSAGE modela na osnovu nalaza prethodnih eksperimenata.
-
-Obuhvata četiri povezane faze.
-
-#### Faza A — ablacijska analiza karakteristika
-
-Ispitan je doprinos različitih skupova ulaznih karakteristika:
-
-- sve 182 karakteristike;
-- karakteristike bez agregiranih;
-- samo lokalne karakteristike;
-- samo agregirane karakteristike;
-- samo dodatne imenovane karakteristike;
-- PCA transformacija s najmanje 95% objašnjene varijanse.
-
-Izvedena su 54 treniranja na tri hronološke podjele.
-
-XGBoost i GraphSAGE ostvarili su najbolje prosječne rezultate sa svim karakteristikama, dok je MLP uz standardnu predobradu pokazao značajno poboljšanje nakon uklanjanja agregiranih karakteristika.
-
-PCA nije poboljšala rezultate nijednog modela.
-
-#### Faza B — alternativni postupci predobrade
-
-Upoređeni su StandardScaler, RobustScaler, selektivna logaritamska transformacija, QuantileTransformer i PowerTransformer (Yeo–Johnson).
-
-Izvedeno je 36 dodatnih treniranja.
-
-Najvažniji rezultat jeste značajno poboljšanje neuronskih modela primjenom **kvantilske transformacije**.
-
-| Model | Standardna predobrada | Kvantilska transformacija |
-|---|---:|---:|
-| XGBoost | 0,9276 | 0,9279 |
-| MLP | 0,6960 | **0,9030** |
-| GraphSAGE | 0,6673 | **0,8587** |
-
-Vrijednosti predstavljaju prosječni validacijski PR-AUC kroz tri hronološke podjele.
-
-XGBoost je pokazao relativno malu osjetljivost na izbor predobrade, dok je kod neuronskih modela odgovarajuća transformacija numeričkih karakteristika bila jedan od ključnih faktora poboljšanja.
-
-#### Faza C — kombinovanje konfiguracija i podešavanje hiperparametara
-
-Najperspektivnije kombinacije karakteristika i predobrade evaluirane su kroz tri hronološke podjele i tri seed vrijednosti (`42`, `123`, `2026`).
-
-Prvo je provedeno 81 treniranje radi poređenja kombinacija i stabilnosti rezultata, nakon čega je izvedeno 108 treniranja za ciljano podešavanje hiperparametara.
-
-Najbolje razvojne konfiguracije:
-
-| Model | Konfiguracija | Prosječni PR-AUC |
+| Model | Konačna razvojna konfiguracija | Prosječni razvojni PR-AUC |
 |---|---|---:|
 | XGBoost | Sve karakteristike, standardna predobrada, početni hiperparametri | 0,9277 |
-| MLP | Sve karakteristike, kvantilska transformacija, smanjena težina pozitivne klase i duže treniranje | **0,9102** |
-| GraphSAGE | Sve karakteristike, kvantilska transformacija, dva sloja i duže treniranje | **0,8982** |
-| GraphSAGE (alternativa) | Sve karakteristike, kvantilska transformacija, tri sloja i duže treniranje | 0,8993 |
+| MLP | Sve karakteristike, quantile, manji klasni ponder i duži trening | 0,9102 |
+| GraphSAGE | Sve karakteristike, quantile, dva sloja i duži trening | 0,8982 |
+| GraphSAGE (alternativa) | Tri sloja i duži trening | 0,8993 |
 
-Kod MLP-a najbolje rezultate donijela je kombinacija dužeg treniranja i smanjene težine pozitivne klase.
+Vrijednosti su prosjeci razvojnih podjela i seedova. Dvoslojni GraphSAGE zadržan je zbog jednostavnije arhitekture i dosljednijeg poboljšanja.
 
-Kod GraphSAGE-a najznačajnije poboljšanje ostvareno je produžavanjem treniranja sa 60 na 120 epoha. Troslojna arhitektura postigla je neznatno veći razvojni PR-AUC, ali je dvoslojni model pokazao dosljednije poboljšanje kroz ponovljena treniranja.
+[Detalji Eksperimenta 5](docs/README_EXPERIMENT_05.md)
 
-Dodatno podešavanje XGBoost modela nije donijelo uvjerljivo poboljšanje u odnosu na početnu konfiguraciju.
+### Eksperiment 6 — heterogeno i temporalno modeliranje
 
-#### Faza C.4 — završna testna evaluacija
+Proširena je grafovska reprezentacija Bitcoin adresama i incidencijskim vezama, uz očuvanje odvojenih ulaznih i izlaznih uloga. Audit je pokazao da najmanje jedna originalna Actors karakteristika sadrži buduće informacije, pa su originalni adresni profili isključeni iz modela.
 
-Odabrane konfiguracije evaluirane su na originalnom testnom periodu 42–49, koristeći tri seed vrijednosti.
+Upoređena su tri modela: optimizovani GraphSAGE (homogena referenca), HeteroGraphSAGE (adresni kontekst) i RATH-FinTrace (Role-Aware Temporal Hypergraph Transformer). RATH kombinuje grupno modeliranje adresnih skupova, pažnju i GRU memoriju adresa kroz vremenske snapshotove.
 
-Ukupno je provedeno 12 završnih treniranja, uključujući dodatnu troslojnu GraphSAGE konfiguraciju.
+Izvršeni su početni treninzi, ciljani tuning RATH-a, ablacija prenosa memorije, ponovljeni treninzi sa seedovima 42, 123 i 2026 te završna hronološka evaluacija. Tuning nije nadmašio početnu konfiguraciju prema validacijskom PR-AUC. Ablacija je pokazala mali, neujednačen doprinos naučene memorije. RATH-FinTrace ostvario je najbolje prosječno validacijsko i testno rangiranje među tri grafovska modela.
 
-Rezultati su upoređeni sa sačuvanim predikcijama početnih modela, bez ponovnog treniranja prethodnih referentnih verzija.
+[Detalji Eksperimenta 6](docs/README_EXPERIMENT_06.md)
 
 ## Rezultati modela
 
-### Početni i optimizovani modeli
+### Početni i optimizovani rezultati (Eksperiment 5)
 
-Sljedeća tabela prikazuje rezultate na originalnom testnom periodu 42–49.
-
-| Model | Početni PR-AUC | Nakon eksperimenta 5 | Promjena |
+| Model | Početni testni PR-AUC | Nakon optimizacije | Promjena |
 |---|---:|---:|---:|
 | XGBoost | 0,5675 | 0,5634 | −0,0041 |
-| MLP | 0,3707 | **0,5500** | **+0,1793** |
-| GraphSAGE (2 sloja) | 0,3891 | **0,5368** | **+0,1477** |
+| MLP | 0,3707 | 0,5500 | +0,1793 |
+| GraphSAGE (2 sloja) | 0,3891 | 0,5368 | +0,1477 |
 | GraphSAGE (3 sloja) | 0,3891 | 0,5352 | +0,1461 |
 
-Početne vrijednosti potiču iz ranijih pojedinačnih treniranja, dok optimizovane vrijednosti predstavljaju prosjek tri seed vrijednosti.
+Početne vrijednosti potiču iz pojedinačnih treninga, dok optimizovane predstavljaju prosjek tri seeda. MLP i dvoslojni GraphSAGE ostvarili su relativno poboljšanje PR-AUC od 48,4% i 38,0%.
 
-MLP je ostvario relativno poboljšanje testnog PR-AUC od približno **48,4%**, a dvoslojni GraphSAGE približno **38,0%**.
+### Završno poređenje na testu 42–49
 
-XGBoost je zadržao približno početni rezultat i ostao model s najvećim ukupnim testnim PR-AUC.
+Prosjeci tri seeda (42, 123, 2026); standardne metrike računaju se nad 8.841 označenom transakcijom.
 
-### Završne klasifikacijske metrike
+| Model | Eksperiment | PR-AUC | Precision | Recall | F1 |
+|---|---:|---:|---:|---:|---:|
+| XGBoost | 5 | 0,5634 | 0,8887 | 0,4730 | **0,6173** |
+| MLP | 5 | 0,5500 | **0,9051** | 0,4641 | 0,6134 |
+| GraphSAGE (2 sloja) | 5 | 0,5368 | 0,7952 | 0,4616 | 0,5840 |
+| GraphSAGE (3 sloja) | 5 | 0,5352 | 0,7789 | 0,4542 | 0,5737 |
+| GraphSAGE | 6 | 0,5359 | 0,7883 | 0,4657 | 0,5853 |
+| HeteroGraphSAGE | 6 | 0,5359 | 0,7573 | 0,4649 | 0,5758 |
+| RATH-FinTrace | 6 | **0,5832** | 0,7085 | **0,4755** | 0,5687 |
 
-| Model | Precision | Recall | F1 |
-|---|---:|---:|---:|
-| XGBoost | 0,8887 | 0,4730 | **0,6173** |
-| MLP | **0,9051** | 0,4641 | 0,6134 |
-| GraphSAGE (2 sloja) | 0,7952 | 0,4616 | 0,5840 |
-| GraphSAGE (3 sloja) | 0,7789 | 0,4542 | 0,5737 |
-
-Prikazane su prosječne vrijednosti kroz tri seed vrijednosti, uz klasifikacijske pragove odabrane na validaciji.
-
-Optimizacija je naročito poboljšala precision MLP i GraphSAGE modela. Ipak, povećanje ukupnih metrika ne znači nužno da su poboljšanja jednako prisutna u svim vremenskim periodima.
+RATH-FinTrace ostvaruje najveći prosječni PR-AUC među prikazanim modelima, uz poboljšanje od 4,74 procentna poena u odnosu na homogenu referencu iz Eksperimenta 6. XGBoost zadržava najveći F1, a MLP najveći precision. Bolje rangiranje ne podrazumijeva poboljšanje svih klasifikacijskih metrika.
 
 ### Vremenska generalizacija
 
-Najvažniji nalaz petog eksperimenta jeste da se poboljšanja neuronskih modela najvećim dijelom odnose na **vremenski korak 42**, dok je kvalitet klasifikacije u periodu 43–49 i dalje veoma nizak.
+| Model | Eksperiment | PR-AUC, korak 42 | PR-AUC, koraci 43–49 |
+|---|---:|---:|---:|
+| XGBoost | 5 | 0,8966 | 0,0516 |
+| MLP | 5 | 0,8868 | 0,0416 |
+| GraphSAGE (2 sloja) | 5 | 0,8828 | 0,0358 |
+| GraphSAGE (3 sloja) | 5 | 0,8912 | 0,0360 |
+| GraphSAGE | 6 | 0,8822 | 0,0355 |
+| HeteroGraphSAGE | 6 | 0,8687 | 0,0344 |
+| RATH-FinTrace | 6 | 0,8897 | **0,0629** |
 
-| Model | PR-AUC korak 42 | PR-AUC koraci 43–49 |
-|---|---:|---:|
-| XGBoost | 0,8966 | 0,0516 |
-| MLP | 0,8868 | 0,0416 |
-| GraphSAGE (2 sloja) | 0,8828 | 0,0358 |
-| GraphSAGE (3 sloja) | 0,8912 | 0,0360 |
-
-U periodu 43–49 nalazi se 169 označenih nezakonitih transakcija, a udio pozitivne klase iznosi približno 2,53%.
-
-Iako svi optimizovani modeli ostvaruju Precision@100 od 1,00 na kompletnom testnom periodu, svih 100 najbolje rangiranih transakcija pripada koraku 42. Kada se Precision@100 računa samo za korake 43–49, rezultati su znatno slabiji.
-
-Ovi nalazi pokazuju da **optimizacija karakteristika, predobrade i hiperparametara značajno poboljšava neuronske modele, ali ne rješava problem vremenske generalizacije**.
-
-### Zaključak petog eksperimenta
-
-Peti eksperiment pokazao je da početno slabiji rezultati neuronskih mreža ne moraju biti posljedica same arhitekture. Odgovarajućom predobradom i podešavanjem hiperparametara MLP i GraphSAGE mogu ostvariti rezultate vrlo bliske XGBoost modelu.
-
-Posebno je potvrđena važnost kvantilske transformacije za neuronske modele i dužeg treniranja za GraphSAGE.
-
-Međutim, završna vremenska evaluacija pokazala je da visoki rezultati na razvojnim podjelama i prvom testnom koraku ne garantuju uspješnu detekciju nezakonitih transakcija u kasnijim periodima.
-
-Problem vremenske generalizacije ostaje otvoren i predstavlja jednu od glavnih motivacija za nastavak istraživanja.
+RATH poboljšava rangiranje kasnijih transakcija, ali pri validacijskom pragu u koracima 43–49 prosječno otkriva samo dvije od 169 poznatih illicit transakcija (recall 1,18%). Dodatno, među prvih 1.000 kandidata RATH-a iz kompletnog kasnog testnog perioda nema poznatih illicit transakcija. Unknown kandidati nisu potvrđeno licit, pa ovaj nalaz ukazuje na ograničenje evaluacije i rangiranja kompletnog grafa, a ne na dokaz da su svi kandidati pogrešni.
 
 ## Pokretanje
 
-Preporučeno okruženje je **Google Colab**.
-
-Nakon povezivanja Google Drivea, potrebno je otvoriti korijen projekta, odnosno direktorij koji sadrži `pyproject.toml`, i instalirati zavisnosti:
+Preporučeno okruženje je Google Colab s GPU runtimeom za neuronske grafovske modele. Završna faza Eksperimenta 6 zahtijeva CUDA GPU. Kopirati ili klonirati repozitorij na Google Drive, povezati Drive i otvoriti korijen projekta koji sadrži `pyproject.toml`:
 
 ```python
 from google.colab import drive
 drive.mount("/content/drive")
-
 %cd /content/drive/MyDrive/fingraph-ai/FinGraph_AI_MPVI_Starter
 %pip install -e ".[gnn]"
+%pip install duckdb pytest
 ```
+
+Prikazana putanja odgovara postavkama notebookova. Ako je repozitorij na drugom mjestu, prilagoditi `%cd` i sve definicije `PROJECT_ROOT` u notebookovima. Osnovne zavisnosti definisane su u `pyproject.toml`, dok se DuckDB (analiza Actors podataka) i pytest (testovi) instaliraju dodatno.
 
 Osnovne komande iz korijena projekta:
 
@@ -288,110 +220,47 @@ python -m fingraph.gnn --data-dir data/raw --epochs 60 --hidden-dim 64
 python -m fingraph.mlp --data-dir data/raw
 ```
 
-Za reprodukciju pojedinačnih eksperimenata potrebno je redom pokretati odgovarajuće notebookove.
+Za reprodukciju eksperimenata pokrenuti odgovarajuće notebookove redom. Eksperimenti 4 i 5 imaju detaljne upute u zasebnim README dokumentima.
 
-### Četvrti eksperiment
+### Eksperiment 6
 
-Notebook:
+Pokrenuti [Actors audit](notebooks/05_phase06_actors_audit.ipynb), a zatim [konstrukciju grafa, trening i evaluaciju](notebooks/05b_phase06_models_training_evaluation.ipynb). U drugom notebooku prvo izvršiti pripremu grafa i tehničke provjere, zatim probne i kompletne treninge, pa tuning, ablaciju memorije, dodatne seedove i završni test. Završne faze zahtijevaju kompletne rezultate i `best.pt` checkpointove sva tri početna modela sa seedom 42. Nastavak nedovršenog treninga moguć je iz `last.pt` uz kompatibilnu konfiguraciju, podatke i okruženje.
 
-```text
-notebooks/03_phase04_diagnostics.ipynb
-```
-
-Sadrži dijagnostiku vremenske generalizacije i mogućnost dodatnog treniranja početnih modela kroz tri hronološke podjele.
-
-Rezultati se spremaju u:
-
-```text
-outputs/phase04_diagnostics/
-```
-
-Detaljnija dokumentacija dostupna je u `docs/README_EXPERIMENT_04.md`.
-
-### Peti eksperiment
-
-Notebook:
-
-```text
-notebooks/04_phase05_ablation_preprocessing_tuning.ipynb
-```
-
-Obuhvata:
-
-1. Ablacijsku analizu ulaznih karakteristika.
-2. Ispitivanje alternativnih postupaka predobrade.
-3. Kombinovanje konfiguracija i provjeru stabilnosti kroz seed vrijednosti.
-4. Ciljano podešavanje hiperparametara.
-5. Završnu evaluaciju optimizovanih modela i poređenje s početnim rezultatima.
-
-Pojedine faze imaju vlastite kontrolne varijable, pa se već završena treniranja mogu preskočiti prilikom ponovnog izvršavanja notebooka.
-
-Glavni rezultati petog eksperimenta spremaju se u:
-
-```text
-outputs/phase05/
-├── runs/
-├── tables/
-└── phaseC_final_test/
-    ├── runs/
-    ├── tables/
-    └── phase05_c4_manifest.json
-```
-
-U direktoriju završne evaluacije nalaze se pojedinačne testne predikcije, metrike po vremenskim periodima, historije treniranja i zbirna poređenja s početnim modelima.
-
-Među najvažnijim izlaznim tabelama su:
-
-```text
-phase05_c4_all_test_metrics.csv
-phase05_c4_summary.csv
-phase05_c4_per_step.csv
-phase05_c4_original_models_detailed.csv
-phase05_c4_vs_original_models.csv
-```
-
-Rezultati se mogu arhivirati u `phase05_C4_final_test_results.zip` radi daljnje analize i dokumentovanja.
+Više detalja: [README Eksperimenta 6](docs/README_EXPERIMENT_06.md).
 
 ### Izlazni direktoriji
 
 | Direktorij | Sadržaj |
 |---|---|
-| `outputs/xgboost/` | Početni XGBoost rezultati |
-| `outputs/graphsage/` | Početni GraphSAGE rezultati |
-| `outputs/mlp_v1/` | Početni MLP rezultati |
-| `outputs/eda/` | EDA grafikoni i tabele |
-| `outputs/phase02/` | Vremenska evaluacija i poređenja modela |
+| `outputs/xgboost/`, `outputs/graphsage/`, `outputs/mlp_v1/` | Početni rezultati |
+| `outputs/eda/`, `outputs/phase02/` | EDA i vremenske evaluacije |
 | `outputs/phase04_diagnostics/` | Dijagnostika i hronološke podjele |
-| `outputs/phase05/` | Ablacije, predobrada, tuning i završna evaluacija |
+| `outputs/phase05/` | Ablacije, predobrada i tuning |
+| `outputs/phase05/phaseC_final_test/` | Završni test Eksperimenta 5 |
+| `outputs/phase06/audit/`, `outputs/phase06/audit_detailed/` | Analiza Actors podataka |
+| `outputs/phase06/graph_and_models/` | Tehnička validacija grafova i modela |
+| `outputs/phase06/training/` | Trening i checkpointi |
+| `outputs/phase06/final_C6_C9/` | Završna optimizacija, ablacija i evaluacija |
+| `outputs/phase06/final_C6_C9/exp07_exports/` | Grafovi, skorovi, embeddings i checkpointi za Eksperiment 7 |
 
-Direktoriji `data/raw/` i `outputs/` nisu uključeni u Git repozitorij.
+Veliki checkpointi, `.npz` reprezentacije i sirovi podaci ostaju na Driveu; ne uključuju se u Git repozitorij. Izlazni direktoriji predstavljaju lokalne rezultate izvršavanja.
 
 ## Testovi
 
-Testovi se pokreću iz korijena projekta:
-
 ```bash
 python -m unittest discover -s tests -v
+python -m pytest -q tests/test_phase06_audit.py tests/test_phase06_models.py tests/test_phase06_training.py tests/test_phase06_final.py
 ```
 
-Testovi obuhvataju provjere učitavanja i obrade podataka, oznaka klasa, hronoloških podjela, poravnanja predikcija i osnovnog izvršavanja pojedinih modela na sintetičkim podacima.
+Testovi pokrivaju integritet podataka, oznake, hronološke podjele, poravnanje predikcija, osnovni trening i evaluaciju na sintetičkim podacima, vremensku konzistentnost snapshotova, ablaciju memorije i izvoz reprezentacija.
 
-## Daljnji rad
+## Daljnji rad — Eksperiment 7
 
-Nakon petog eksperimenta naredni istraživački pravac jeste proširenje postojećeg transakcijskog grafa informacijama iz **Elliptic++ Actors dataseta**.
+Naredni eksperiment usmjeren je na otkrivanje, rekonstrukciju i rangiranje povezanih visokorizičnih podgrafova. Planirano je poređenje rangiranja pojedinačnih transakcija, standardne detekcije zajednica i pristupa koji kombinuje grafovsku strukturu, skorove rizika i naučene reprezentacije.
 
-Planirano je konstruisanje heterogenog grafa koji povezuje Bitcoin transakcije i adrese, uz poređenje nekoliko grafovskih arhitektura:
+RATH-FinTrace je glavni predloženi model, uz GraphSAGE i HeteroGraphSAGE kao reference. Koristit će se već izvezene reprezentacije i fiksirani checkpointi sa seedom 42, uz odvojeno posmatranje ranijih i kasnijih perioda. Otkrivanje mreža neće biti ograničeno na binarne illicit predikcije, s obzirom na vrlo nizak recall u kasnijim koracima.
 
-- postojećeg GraphSAGE modela koji koristi samo Transactions graf;
-- heterogenog GraphSAGE modela koji koristi Transactions i Actors podatke;
-- naprednijeg heterogenog ili hibridnog grafovskog modela koji uključuje attention mehanizam;
-- potencijalne kombinacije grafovskih reprezentacija i XGBoost klasifikatora.
-
-Glavno istraživačko pitanje jeste može li dodatni kontekst povezanih Bitcoin adresa poboljšati klasifikaciju nezakonitih transakcija i njihovu stabilnost kroz vrijeme.
-
-Posebna pažnja bit će posvećena provjeri vremenske dostupnosti Actors karakteristika i sprečavanju korištenja budućih informacija (*temporal data leakage*).
-
-Dodatni pravac istraživanja obuhvata vremenski prilagodljive modele, periodično ponovno treniranje i metode koje omogućavaju prilagođavanje promjenama distribucija transakcija.
+Evaluacija će se zasnivati na pokrivenosti poznatih illicit transakcija pri jednakom budžetu pregleda i analizi strukture podgrafova, uz kontrolisane sintetičke obrasce poznatih granica. Elliptic++ ne pruža potvrđene granice kompletnih kriminalnih mreža, pa se pronađene povezane aktivnosti ne mogu automatski smatrati dokazom kriminala. Vremenska dostupnost svih anonimnih transakcijskih karakteristika također nije nezavisno potvrđena.
 
 ## Reference
 
