@@ -112,6 +112,8 @@ def _graph_checks(root: Path, steps, expected, checks):
 def _ap(df: pd.DataFrame) -> float:
     from sklearn.metrics import average_precision_score
     k = df[df.y.isin([0, 1])]
+    if k.y.nunique() < 2:  # nothing to score (e.g. tiny test exports without steps >= 42)
+        return float("nan")
     return float(average_precision_score(k.y, k.logit))  # AP depends only on ranking; logit orders the same as score
 
 

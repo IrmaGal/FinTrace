@@ -11,7 +11,7 @@ D = 4
 # korak 1: tx 0,1 ; korak 2: tx 2,3 ; korak 3: tx 4 (bez Actors)
 TX = {1: [0, 1], 2: [2, 3], 3: [4]}
 ADDR = {1: [10, 11], 2: [11, 12], 3: []}
-TT = {1: [[0], [1]], 2: [[2], [3]], 3: [[], []]}
+TT = {1: [[0], [1]], 2: [[0], [1]], 3: [[], []]}   # local indices
 INP = {1: [[0, 1], [0, 1]], 2: [[0], [0]], 3: [[], []]}   # adresa(lok) -> tx(lok)
 OUT = {1: [[0, 1], [1, 0]], 2: [[1], [1]], 3: [[], []]}   # tx(lok) -> adresa(lok)
 EXPECTED = dict(n_tx=5, n_addr=3, tt=2, inp=3, out=3, steps=STEPS, no_actor_tx=1, dim=D, rath_ap=None)
