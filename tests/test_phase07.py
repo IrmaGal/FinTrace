@@ -101,3 +101,72 @@ def test_missing_file_stops_early(export):
     (export / "HeteroGraphSAGE" / step_name(3)).unlink()
     res = audit_exports(export, EXPECTED)
     assert not res["passed"] and res["checks"][-1]["check"].startswith("all files present")
+
+
+# ----------------------------------------------------------------------------- phase B
+from fingraph.network_discovery import (allocate_budget, leiden_partition_step, rank_transactions,
+                                        score_only_global, score_only_per_step, select_leiden,
+                                        step_projection)
+from fingraph.network_evaluation import evaluate_selection
+
+
+def fake_scores():
+    # tx 0,1 in step 1; tx 2,3 in step 2; tx 4 in step 3
+    return pd.DataFrame({"tx_global": [0, 1, 2, 3, 4], "step": [1, 1, 2, 2, 3],
+                         "logit": [0.5, 2.0, 2.0, -1.0, 3.0]})
+
+
+def test_allocate_budget_sums_and_minimum():
+    a = allocate_budget({35: 100, 36: 300}, 100, min_per_step=5)
+    assert a == {35: 28, 36: 72} and sum(a.values()) == 100
+    assert allocate_budget({35: 100, 36: 300}, 100, 5) == a            # deterministic
+    tiny = allocate_budget({1: 2, 2: 2000}, 10, min_per_step=5)         # B < base*steps -> base = B//steps
+    assert tiny[1] == 2 and sum(tiny.values()) == 10
+
+
+def test_ranking_uses_logit_and_stable_ties():
+    r = rank_transactions(fake_scores())
+    assert r.tx_global.tolist() == [4, 1, 2, 0, 3]                      # tie 1 vs 2 -> smaller tx_global first
+    g = score_only_global(fake_scores(), [1, 2], B=3)
+    assert g.tx_global.tolist() == [1, 2, 0] and g.tx_global.is_unique
+    p = score_only_per_step(fake_scores(), [1, 2], {1: 1, 2: 2})
+    assert p.groupby("target_step").size().to_dict() == {1: 1, 2: 2}
+
+
+def test_projection_merges_roles_and_weights(export):
+    p = step_projection(export, 1)
+    # tx0-tx1 share two addresses (weight 1 each) plus a direct TT edge (weight 1)
+    assert p["rows"].tolist() == [0] and p["cols"].tolist() == [1] and p["w"].tolist() == [3.0]
+    p2 = step_projection(export, 2)
+    assert p2["w"].tolist() == [1.0]                                    # addresses touch one tx -> only TT
+    hub = step_projection(export, 1, hub_cap=1)                         # both addresses are 'hubs' -> skipped
+    assert hub["w"].tolist() == [1.0] and hub["stats"]["hub_addresses_skipped"] == 2
+    empty = step_projection(export, 3)                                  # no edges at all
+    assert len(empty["w"]) == 0
+
+
+def test_leiden_selection_respects_budget_and_is_deterministic(export):
+    pytest.importorskip("igraph")
+    parts = {t: leiden_partition_step(export, t, seed=1) for t in (1, 2, 3)}
+    assert len(parts[3]["membership"]) == 1                             # no-edge step: singleton
+    s = fake_scores()
+    alloc = {1: 1, 2: 1, 3: 1}
+    a = select_leiden(parts, s, alloc)
+    b = select_leiden(parts, s, alloc)
+    assert a.equals(b) and a.tx_global.is_unique and a.groupby("target_step").size().eq(1).all()
+    assert a.set_index("target_step").tx_global.to_dict() == {1: 1, 2: 2, 3: 4}   # highest logit per step
+
+
+def test_evaluation_unknown_and_empty_labeled():
+    labels = pd.DataFrame({"tx_global": [0, 1, 2, 3, 4], "step": [1, 1, 2, 2, 3], "y": [1, 0, -1, 0, 1]})
+    sel = pd.DataFrame({"tx_global": [0, 1, 2], "step": [1, 1, 2], "target_step": [1, 1, 2]})
+    r = evaluate_selection(sel, labels, [1, 2])
+    assert (r["illicit"], r["licit"], r["unknown"]) == (1, 1, 1)
+    assert r["recall_known_illicit"] == 1.0 and r["precision_labeled"] == 0.5   # unknown is not a false positive
+    only_unknown = sel[sel.tx_global == 2]
+    r2 = evaluate_selection(only_unknown, labels, [2])
+    assert np.isnan(r2["precision_labeled"]) and r2["unknown"] == 1
+    dup = pd.concat([sel, sel])
+    assert evaluate_selection(dup, labels, [1, 2])["reviewed"] == 3             # overlaps counted once
+    ctx = pd.DataFrame({"tx_global": [0, 2], "step": [1, 2], "target_step": [2, 2]})
+    assert evaluate_selection(ctx, labels, [2])["earlier_context_share"] == 0.5
