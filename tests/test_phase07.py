@@ -170,3 +170,78 @@ def test_evaluation_unknown_and_empty_labeled():
     assert evaluate_selection(dup, labels, [1, 2])["reviewed"] == 3             # overlaps counted once
     ctx = pd.DataFrame({"tx_global": [0, 2], "step": [1, 2], "target_step": [2, 2]})
     assert evaluate_selection(ctx, labels, [2])["earlier_context_share"] == 0.5
+
+
+# ----------------------------------------------------------------------------- phase C
+from scipy import sparse as _sp
+from fingraph.network_fintrace import (FinTraceConfig, build_subgraphs, network_score,
+                                       select_fintrace, step_context)
+
+
+def mk_ctx(logit, tt_edges=(), addr_edges=(), step=1):
+    logit = np.asarray(logit, dtype=float); n = len(logit)
+
+    def adj(edges):
+        r = [a for a, b in edges] + [b for a, b in edges]; c = [b for a, b in edges] + [a for a, b in edges]
+        return _sp.csr_matrix((np.ones(len(r), dtype=np.int8), (r, c)), shape=(n, n))
+    return {"step": step, "tx": np.arange(n) + 100, "logit": logit,
+            "pct": pd.Series(logit).rank(pct=True).to_numpy(), "Z": np.ones((n, 4)) / 2.0,
+            "tt": adj(tt_edges), "addr": adj(addr_edges)}
+
+
+def test_step_context_on_export(export):
+    c = step_context(export, "RATH-Temporal", 1)
+    assert c["tx"].tolist() == [0, 1]
+    assert c["tt"].nnz == 2 and c["addr"].nnz == 2                      # symmetric 0-1 via TT and via addresses
+    assert np.allclose(np.linalg.norm(c["Z"], axis=1), 1.0)
+    assert step_context(export, "GraphSAGE", 3)["addr"].nnz == 0         # step without edges
+
+
+def test_expansion_hop_limit_and_order():
+    chain = mk_ctx([5, 0, 0, 0], tt_edges=[(0, 1), (1, 2), (2, 3)])
+    s = build_subgraphs(chain, FinTraceConfig(max_size=10, max_hops=2), n_seeds=1)[0]
+    assert s["members"] == [0, 1, 2] and s["hops"] == [0, 1, 2]          # node 3 would be hop 3
+    s1 = build_subgraphs(chain, FinTraceConfig(max_size=10, max_hops=1), n_seeds=1)[0]
+    assert s1["members"] == [0, 1]
+    # reachability through a shared address counts as one hop too
+    viaaddr = mk_ctx([5, 0], addr_edges=[(0, 1)])
+    assert build_subgraphs(viaaddr, FinTraceConfig(max_size=5), 1)[0]["members"] == [0, 1]
+
+
+def test_seed_dedup_and_disjoint_subgraphs():
+    c = mk_ctx([5, 4, 3, 1], tt_edges=[(0, 1), (2, 3)])
+    subs = build_subgraphs(c, FinTraceConfig(max_size=2), n_seeds=5)
+    assert [s["seed"] for s in subs] == [0, 2]                           # seed 1 skipped: already in seed 0's subgraph
+    allm = [m for s in subs for m in s["members"]]
+    assert len(allm) == len(set(allm)) == 4
+
+
+def test_neighbor_cap_limits_hub_fanout():
+    n = 101
+    star = mk_ctx(np.r_[10.0, np.linspace(0, 1, n - 1)], tt_edges=[(0, i) for i in range(1, n)])
+    s = build_subgraphs(star, FinTraceConfig(max_size=200, neighbor_cap=5), 1)[0]
+    assert len(s["members"]) == 6 and s["members"][0] == 0
+
+
+def test_priority_prefers_riskier_neighbour_and_direct_links():
+    c = mk_ctx([9, 0.0, 3.0], tt_edges=[(0, 1)], addr_edges=[(0, 2)])
+    s = build_subgraphs(c, FinTraceConfig(max_size=2, w_risk=1.0, w_sim=0.0, w_link=0.0), 1)[0]
+    assert s["members"] == [0, 2]                                        # risk decides
+    s = build_subgraphs(c, FinTraceConfig(max_size=2, w_risk=0.0, w_sim=0.0, w_link=1.0), 1)[0]
+    assert s["members"] == [0, 1]                                        # direct TT beats shared-address-only
+
+
+def test_network_score_is_size_normalised():
+    assert network_score(np.array([2.0]), median=0.0, top_m=3) == pytest.approx(2.0 / 3)
+    assert network_score(np.array([2.0, 2.0, 2.0, -9.0]), 0.0, 3) == pytest.approx(2.0)
+
+
+def test_select_fintrace_budget_fill_and_determinism():
+    ctxs = {1: mk_ctx([5, 4, 3, 2, 1, 0], tt_edges=[(0, 1)], step=1)}
+    cfg = FinTraceConfig(seed_fraction=0.2, max_size=2)
+    a = select_fintrace(ctxs, {1: 4}, cfg)
+    b = select_fintrace(ctxs, {1: 4}, cfg)
+    assert a.equals(b) and len(a) == 4 and a.tx_global.is_unique
+    assert a.source.tolist() == ["subgraph", "subgraph", "fill", "fill"]  # 1 seed x 2 members, then fill by logit
+    assert a.tx_global.tolist() == [100, 101, 102, 103]
+    assert set(a.columns) >= {"tx_global", "step", "target_step", "rank", "source"}
