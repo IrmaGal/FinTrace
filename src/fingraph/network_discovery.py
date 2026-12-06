@@ -104,19 +104,23 @@ def step_projection(root, step: int, hub_cap: int = 30) -> dict:
             "stats": {"step": step, "n_tx": n, "n_edges": int(W.nnz), "hub_addresses_skipped": skipped}}
 
 
+def leiden_membership(n: int, rows, cols, w, resolution: float = 1.0, seed: int = 42) -> np.ndarray:
+    """Leiden (modularity) membership for an undirected weighted edge list over n nodes."""
+    if len(w) == 0:
+        return np.arange(n)  # no edges: every node is its own community
+    import igraph as ig
+    g = ig.Graph(n=n, edges=list(zip(np.asarray(rows).tolist(), np.asarray(cols).tolist())))
+    g.es["weight"] = np.asarray(w).tolist()
+    random.seed(seed)  # python-igraph draws from Python's `random`
+    return np.array(g.community_leiden(objective_function="modularity", weights="weight",
+                                       resolution=resolution, n_iterations=-1).membership)
+
+
 def leiden_partition_step(root, step: int, hub_cap: int = 30, resolution: float = 1.0, seed: int = 42) -> dict:
-    """Leiden (modularity) communities on the step projection. Independent of risk scores."""
+    """Leiden communities on the step projection. Independent of risk scores."""
     proj = step_projection(root, step, hub_cap)
     n = len(proj["tx"])
-    if len(proj["w"]) == 0:
-        membership = np.arange(n)  # no edges: every transaction is its own community
-    else:
-        import igraph as ig
-        g = ig.Graph(n=n, edges=list(zip(proj["rows"].tolist(), proj["cols"].tolist())))
-        g.es["weight"] = proj["w"].tolist()
-        random.seed(seed)  # python-igraph draws from Python's `random`
-        membership = np.array(g.community_leiden(objective_function="modularity", weights="weight",
-                                                 resolution=resolution, n_iterations=-1).membership)
+    membership = leiden_membership(n, proj["rows"], proj["cols"], proj["w"], resolution, seed)
     sizes = np.bincount(membership)
     stats = {**proj["stats"], "n_communities": int(len(sizes)), "largest_community": int(sizes.max()),
              "singleton_communities": int((sizes == 1).sum())}

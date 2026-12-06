@@ -245,3 +245,75 @@ def test_select_fintrace_budget_fill_and_determinism():
     assert a.source.tolist() == ["subgraph", "subgraph", "fill", "fill"]  # 1 seed x 2 members, then fill by logit
     assert a.tx_global.tolist() == [100, 101, 102, 103]
     assert set(a.columns) >= {"tx_global", "step", "target_step", "rank", "source"}
+
+
+# ----------------------------------------------------------------------------- phase D
+from fingraph.network_evaluation import evaluate_period_selections, extra_unique_illicit
+from fingraph.network_report import choose_panels, network_edges, network_tables, step_edge_tables
+from fingraph.network_synthetic import make_synthetic, recovery_metrics, run_methods
+
+
+def test_synthetic_structure_and_determinism():
+    s = make_synthetic(0, n_bg=200, motif_size=6, copies=2)
+    assert s["n"] == 200 + 4 * 2 * 6
+    assert {m["kind"]: len(m["edges"]) for m in s["motifs"]} == {"chain": 5, "fan_in": 5, "fan_out": 5, "cycle": 6}
+    nodes = [v for m in s["motifs"] for v in m["nodes"]]
+    assert len(nodes) == len(set(nodes))
+    assert np.array_equal(s["ctx"]["logit"], make_synthetic(0, n_bg=200, motif_size=6, copies=2)["ctx"]["logit"])
+
+
+def test_recovery_metrics_perfect_empty_partial():
+    s = make_synthetic(1, n_bg=200, motif_size=6, copies=1, attach_prob=0.0)
+    allm = [v for m in s["motifs"] for v in m["nodes"]]
+    r = recovery_metrics(s, allm)
+    assert r["node_precision"] == 1 and r["node_recall"] == 1 and r["edge_recall"] == 1
+    assert r["recovery_rate"] == 1 and r["mean_best_iou"] == pytest.approx(1.0)
+    r0 = recovery_metrics(s, [0, 1, 2])                                   # background only
+    assert r0["node_recall"] == 0 and r0["recovery_rate"] == 0 and r0["mean_best_iou"] == 0
+    chain = [m for m in s["motifs"] if m["kind"] == "chain"][0]["nodes"]
+    rp = recovery_metrics(s, chain[:3])                                    # half of one chain, nothing extra
+    assert rp["recovery_rate"] == 0 and rp["mean_best_iou"] == pytest.approx(0.5 / 4) and rp["mean_extra_nodes"] == 0
+
+
+def test_synthetic_methods_respect_budget():
+    pytest.importorskip("igraph")
+    s = make_synthetic(2, n_bg=200, motif_size=6, copies=1)
+    cfg = FinTraceConfig(max_size=6)
+    out = run_methods(s, 36, cfg)
+    assert set(out) == {"score_only", "leiden", "fintrace"}
+    for ids in out.values():
+        assert len(ids) == 36 and len(set(ids.tolist())) == 36
+    assert all(np.array_equal(out[k], run_methods(s, 36, cfg)[k]) for k in out)
+
+
+def test_network_tables_keep_roles_and_direction(export):
+    sel = pd.DataFrame({"tx_global": [0, 1], "step": [1, 1], "target_step": [1, 1], "rank": [1, 2],
+                        "network_id": ["1_0", "1_0"], "network_risk": [1.0, 1.0], "network_size": [2, 2],
+                        "method": "m", "model": "x"})
+    nets, members, edges = network_tables(export, sel)
+    assert len(nets) == 1 and nets["size"].iloc[0] == 2
+    assert edges.relation.value_counts().to_dict() == {"inp": 2, "out": 2, "tt": 1}
+    tt = edges[edges.relation == "tt"].iloc[0]
+    assert (tt.source_id, tt.destination_id) == (0, 1)                     # direction preserved
+    assert set(edges[edges.relation == "inp"].source_type) == {"addr"}
+    assert set(edges[edges.relation == "out"].destination_type) == {"addr"}
+    assert (members.node_type == "addr").sum() == 2 and (members.node_type == "tx").sum() == 2
+    single = network_edges(step_edge_tables(export, 1), [0])               # one member: no address shared by >=2 TX
+    assert len(single) == 0
+
+
+def test_choose_panels_fixed_rule():
+    nets = pd.DataFrame({"network_id": list("abcde"), "risk": [5, 4, 3, 2, 1], "size": [4] * 5,
+                         "n_illicit": [0, 3, 0, 0, 1], "n_licit": [0, 0, 2, 5, 0]})
+    assert [nid for _, nid in choose_panels(nets)] == ["a", "b", "c", "e", "d"]
+    assert choose_panels(nets.iloc[0:0]) == []
+
+
+def test_period_evaluation_and_extra_illicit():
+    labels = pd.DataFrame({"tx_global": range(5), "step": [1, 1, 2, 2, 3], "y": [1, 0, -1, 0, 1]})
+    sel = pd.DataFrame({"selection_period": "1-2", "method": "m", "model": "x", "budget": 3,
+                        "tx_global": [0, 1, 2], "step": [1, 1, 2], "target_step": [1, 1, 2]})
+    r = evaluate_period_selections(sel, labels, {"1-2": [1, 2]})
+    assert r.scope.tolist() == ["period", "step", "step"] and r.illicit.tolist() == [1, 1, 0]
+    a = pd.DataFrame({"tx_global": [0, 4]}); b = pd.DataFrame({"tx_global": [0, 1]})
+    assert extra_unique_illicit(a, b, labels) == {"only_a": 1, "only_b": 0, "both": 1}

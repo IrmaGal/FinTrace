@@ -42,3 +42,30 @@ def evaluate_all(selections: pd.DataFrame, labels: pd.DataFrame, periods: dict) 
             rows.append(evaluate_selection(sel, labels, steps, method=method, model=model,
                                            budget=budget, period_name=name))
     return pd.DataFrame(rows)
+
+
+def evaluate_period_selections(selections: pd.DataFrame, labels: pd.DataFrame, period_steps: dict,
+                               per_step: bool = True) -> pd.DataFrame:
+    """Each selection was built for ONE target period (column `selection_period`, key of `period_steps`).
+    Returns one row per (selection_period, method, model, budget) for the whole period, plus per-step rows."""
+    rows = []
+    keys = ["selection_period", "method", "model", "budget"]
+    for (sp, method, model, budget), sel in selections.groupby(keys, sort=True):
+        steps = list(period_steps[sp])
+        tags = dict(selection_period=sp, method=method, model=model, budget=budget)
+        rows.append(evaluate_selection(sel, labels, steps, scope="period", **tags))
+        if per_step and len(steps) > 1:
+            rows += [evaluate_selection(sel, labels, [t], scope="step", **tags) for t in steps]
+    return pd.DataFrame(rows)
+
+
+def illicit_ids(sel: pd.DataFrame, labels: pd.DataFrame) -> set:
+    lab = labels.set_index("tx_global")["y"]
+    ids = sel["tx_global"].drop_duplicates()
+    return set(ids[lab.reindex(ids).to_numpy() == 1].tolist())
+
+
+def extra_unique_illicit(sel_a: pd.DataFrame, sel_b: pd.DataFrame, labels: pd.DataFrame) -> dict:
+    """Known-illicit transactions found by A but not by B (and the reverse), at the same budget."""
+    a, b = illicit_ids(sel_a, labels), illicit_ids(sel_b, labels)
+    return {"only_a": len(a - b), "only_b": len(b - a), "both": len(a & b)}
