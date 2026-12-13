@@ -7,7 +7,7 @@ FinGraph AI istražuje detekciju nezakonitih Bitcoin transakcija primjenom maši
 
 Poseban fokus je **vremenska generalizacija** modela i prelazak s klasifikacije pojedinačnih transakcija na otkrivanje povezanih visokorizičnih mreža.
 
-**Trenutni status:** završeno je šest eksperimenata. RATH-FinTrace ostvaruje najveći prosječni testni PR-AUC među ispitanim modelima (0,5832), ali problem generalizacije nakon koraka 42 ostaje otvoren. Sljedeći korak je Eksperiment 7 — otkrivanje i rangiranje složenih mreža potencijalno anomalnih aktivnosti.
+**Trenutni status:** završeno je sedam eksperimenata. RATH-FinTrace ostvaruje najveći prosječni testni PR-AUC među ispitanim modelima (0,5832), ali problem generalizacije nakon koraka 42 ostaje otvoren. Eksperiment 7 (otkrivanje i rangiranje povezanih visokorizičnih podgrafova) nije pokazao dosljednu korist mrežnog proširenja u odnosu na rangiranje po skoru pri jednakom budžetu pregleda.
 
 ## Dataset
 
@@ -86,6 +86,8 @@ Projekat je organizovan kao Python paket `fingraph` u direktoriju `src/`.
 | `hetero_models.py` | GraphSAGE, HeteroGraphSAGE i RATH-FinTrace |
 | `hetero_training.py`, `hetero_evaluation.py` | Zajednički trening, checkpointi i evaluacija |
 | `hetero_final.py` | Tuning, ablacija memorije, seedovi, finalni test i izvoz |
+| `network_data.py`, `network_discovery.py`, `network_fintrace.py` | Eksperiment 7: audit izvoza, score-only i Leiden, FinTrace otkrivanje podgrafova |
+| `network_evaluation.py`, `network_synthetic.py`, `network_report.py` | Eksperiment 7: metrike pod budžetom, sintetički benchmark, tabele i vizuelizacija |
 
 Eksperimenti se izvode u Google Colabu koristeći Python, PyTorch, PyTorch Geometric, scikit-learn, XGBoost i DuckDB.
 
@@ -101,6 +103,7 @@ Eksperimenti se izvode u Google Colabu koristeći Python, PyTorch, PyTorch Geome
 | `04_phase05_ablation_preprocessing_tuning.ipynb` | Ablacija, predobrada, tuning i finalni test |
 | `05_phase06_actors_audit.ipynb` | Audit i detaljna analiza Actors podataka |
 | `05b_phase06_models_training_evaluation.ipynb` | Heterogeni graf, tri modela, trening i završna evaluacija |
+| `06_phase07_network_discovery.ipynb` | Eksperiment 7: audit izvoza, baseline, FinTrace podgrafovi i finalna evaluacija |
 
 ## Pregled eksperimenata
 
@@ -153,6 +156,14 @@ Upoređena su tri modela: optimizovani GraphSAGE (homogena referenca), HeteroGra
 Izvršeni su početni treninzi, ciljani tuning RATH-a, ablacija prenosa memorije, ponovljeni treninzi sa seedovima 42, 123 i 2026 te završna hronološka evaluacija. Tuning nije nadmašio početnu konfiguraciju prema validacijskom PR-AUC. Ablacija je pokazala mali, neujednačen doprinos naučene memorije. RATH-FinTrace ostvario je najbolje prosječno validacijsko i testno rangiranje među tri grafovska modela.
 
 [Detalji Eksperimenta 6](docs/README_EXPERIMENT_06.md)
+
+### Eksperiment 7 — otkrivanje povezanih visokorizičnih podgrafova
+
+Bez novog treniranja: iz izvezenih skorova, embeddinga i grafova Eksperimenta 6 upoređena su tri pristupa odabiru transakcija za pregled pri jednakom budžetu (100, 500, 1000): rangiranje po skoru, Leiden detekcija zajednica i FinTrace risk-aware proširenje podgrafova. Parametri su birani na koracima 35–41 i zaključani prije evaluacije na 42–49.
+
+FinTrace rekonstruiše kontrolisane sintetičke obrasce bolje od rangiranja po skoru i, uz šum, bolje od Leidena. Na stvarnim podacima, međutim, pri jednakom budžetu ne nadmašuje score-only po koracima i ne rješava korake 43–49 (5 poznatih illicit pri B = 1000, na nivou slučajnog izbora). Strukturni Leiden je u koracima 43–49 jedini pristup s signalom (32 poznata illicit pri B = 1000), ali je taj nalaz istraživački i nedosljedan kroz modele. Test je retrospektivan, jedan seed, bez testa značajnosti.
+
+[Detalji Eksperimenta 7](docs/README_EXPERIMENT_07.md)
 
 ## Rezultati modela
 
@@ -242,6 +253,7 @@ Više detalja: [README Eksperimenta 6](docs/README_EXPERIMENT_06.md).
 | `outputs/phase06/training/` | Trening i checkpointi |
 | `outputs/phase06/final_C6_C9/` | Završna optimizacija, ablacija i evaluacija |
 | `outputs/phase06/final_C6_C9/exp07_exports/` | Grafovi, skorovi, embeddings i checkpointi za Eksperiment 7 |
+| `outputs/phase07/` | Eksperiment 7: audit, baseline, zaključani protokol i finalni rezultati |
 
 Veliki checkpointi, `.npz` reprezentacije i sirovi podaci ostaju na Driveu; ne uključuju se u Git repozitorij. Izlazni direktoriji predstavljaju lokalne rezultate izvršavanja.
 
@@ -250,17 +262,18 @@ Veliki checkpointi, `.npz` reprezentacije i sirovi podaci ostaju na Driveu; ne u
 ```bash
 python -m unittest discover -s tests -v
 python -m pytest -q tests/test_phase06_audit.py tests/test_phase06_models.py tests/test_phase06_training.py tests/test_phase06_final.py
+python -m pytest -q tests/test_phase07.py   # zahtijeva .[network]
 ```
 
 Testovi pokrivaju integritet podataka, oznake, hronološke podjele, poravnanje predikcija, osnovni trening i evaluaciju na sintetičkim podacima, vremensku konzistentnost snapshotova, ablaciju memorije i izvoz reprezentacija.
 
-## Daljnji rad — Eksperiment 7
+### Eksperiment 7
 
-Naredni eksperiment usmjeren je na otkrivanje, rekonstrukciju i rangiranje povezanih visokorizičnih podgrafova. Planirano je poređenje rangiranja pojedinačnih transakcija, standardne detekcije zajednica i pristupa koji kombinuje grafovsku strukturu, skorove rizika i naučene reprezentacije.
+Pokrenuti [notebook za Eksperiment 7](notebooks/06_phase07_network_discovery.ipynb) redom (faze A–D). Potrebni su samo izvezeni podaci iz Eksperimenta 6 (`exp07_exports`), instalacija `pip install -e ".[network]"` i nije potreban GPU. Više detalja: [README Eksperimenta 7](docs/README_EXPERIMENT_07.md).
 
-RATH-FinTrace je glavni predloženi model, uz GraphSAGE i HeteroGraphSAGE kao reference. Koristit će se već izvezene reprezentacije i fiksirani checkpointi sa seedom 42, uz odvojeno posmatranje ranijih i kasnijih perioda. Otkrivanje mreža neće biti ograničeno na binarne illicit predikcije, s obzirom na vrlo nizak recall u kasnijim koracima.
+## Daljnji rad
 
-Evaluacija će se zasnivati na pokrivenosti poznatih illicit transakcija pri jednakom budžetu pregleda i analizi strukture podgrafova, uz kontrolisane sintetičke obrasce poznatih granica. Elliptic++ ne pruža potvrđene granice kompletnih kriminalnih mreža, pa se pronađene povezane aktivnosti ne mogu automatski smatrati dokazom kriminala. Vremenska dostupnost svih anonimnih transakcijskih karakteristika također nije nezavisno potvrđena.
+Najzanimljiviji trag iz Eksperimenta 7 je zapažanje da strukturno grupisanje u koracima 43–49 pronalazi illicit transakcije koje rangiranje po skoru ne vidi. Nastavak može provjeriti taj nalaz na više seedova i modela, dopustiti proširenje preko adresa u ranije korake uz uračunavanje konteksta u budžet te ispitati polunadzirano korištenje unknown transakcija. Elliptic++ ne pruža potvrđene granice kriminalnih mreža, pa se pronađene povezane aktivnosti ne mogu smatrati dokazom kriminala, a vremenska dostupnost svih anonimnih transakcijskih karakteristika nije nezavisno potvrđena.
 
 ## Reference
 
