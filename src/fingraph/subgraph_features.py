@@ -194,7 +194,7 @@ def feature_checks(res: dict, members: pd.DataFrame, candidates: pd.DataFrame) -
 
 
 def feature_summaries(gdf: pd.DataFrame, candidates: pd.DataFrame):
-    d = gdf.merge(candidates[["network_id", "split"]], on="network_id")
+    d = gdf if "split" in gdf else gdf.merge(candidates[["network_id", "split"]], on="network_id")
     long = d.melt(id_vars=["network_id", "split"], value_vars=ALL_FEATURES, var_name="feature")
     summ = long.groupby(["feature", "split"]).value.agg(["mean", "median", "min", "max"]).unstack("split")
     summ.columns = [f"{stat}_{split}" for stat, split in summ.columns]
