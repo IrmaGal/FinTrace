@@ -135,7 +135,7 @@ def make_mlp(d_in: int, hidden: int, dropout: float):
                          nn.Linear(hidden, hidden // 2), nn.ReLU(), nn.Dropout(dropout), nn.Linear(hidden // 2, 1))
 
 
-def make_sage(d_node: int, hidden: int, dropout: float, d_size: int = 2):
+def make_sage(d_node: int, hidden: int, dropout: float, d_size: int = 2, n_out: int = 1):
     torch = _torch()
     nn = torch.nn
 
@@ -160,7 +160,7 @@ def make_sage(d_node: int, hidden: int, dropout: float, d_size: int = 2):
             self.l1, self.l2 = SageLayer(d_node, hidden), SageLayer(hidden, hidden)
             self.drop = nn.Dropout(dropout)
             self.head = nn.Sequential(nn.Linear(2 * hidden + d_size, hidden), nn.ReLU(), nn.Dropout(dropout),
-                                      nn.Linear(hidden, 1))
+                                      nn.Linear(hidden, n_out))
 
         def forward(self, b):
             h = self.drop(self.l1(b["x"], b["src"], b["dst"]))

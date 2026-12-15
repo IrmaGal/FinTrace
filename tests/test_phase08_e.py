@@ -92,7 +92,7 @@ def build_e_tree(tmp_path):
             gid = f"L{step:02d}_{k}"
             add_group(gid, step, "train" if step <= 34 else "val", k, k, 2.0 * k)
             (tg_tr if step <= 34 else tg_va).append({"network_id": gid, "step": step, "proxy_y": float(k)})
-    for step in range(42, 46):                       # test groups: k=0 all illicit (high logits), k=1 licit, k=2 unknown
+    for step in range(42, 50):                       # test groups (all 8 test steps exist, like the real export): k=0 all illicit (high logits), k=1 licit, k=2 unknown
         for k, (lab, shift, py) in enumerate([(1, 3.0, 1.0), (0, 0.0, 0.0), (-1, 1.0, np.nan)]):
             gid = f"L{step:02d}_{k}"
             add_group(gid, step, "test", 1.0 if py == 1.0 else 0.0, lab, shift + 0.001 * step)   # distinct scores, no ties
@@ -132,14 +132,14 @@ def test_phase_e_toy_end_to_end(tmp_path, monkeypatch):
     b = res["budget"].set_index(["method", "period", "budget"])
     assert b.loc[("groups_S0", "42-49", 8), "n_illicit"] == 8           # two all-illicit groups come first
     assert b.loc[("score_only_global", "42-49", 8), "n_illicit"] == 8
-    assert b.loc[("random_tx_expected", "42-49", 8), "n_illicit"] == pytest.approx(8 * 16 / 48)
+    assert b.loc[("random_tx_expected", "42-49", 8), "n_illicit"] == pytest.approx(8 * 32 / 96)
     s = b.loc[("groups_S0", "42", 8)]                                   # one illicit group, then the elevated UNKNOWN group
     assert (s.n_illicit, s.n_licit, s.n_unknown) == (4, 0, 4)           # unknown is not licit and not a miss
-    assert b.loc[("groups_S0", "42-49", 8), "recall_known"] == pytest.approx(8 / 16)
+    assert b.loc[("groups_S0", "42-49", 8), "recall_known"] == pytest.approx(8 / 32)
     assert not res["checks"][res["checks"].severity == "hard"].passed.eq(False).any()
 
     r = res["proxy_ranks"]
-    assert sorted(r[(r.period == "42-49") & (r.model == "S0")].rank_among_all_groups) == [1, 2, 3, 4]
+    assert sorted(r[(r.period == "42-49") & (r.model == "S0")].rank_among_all_groups) == list(range(1, 9))
     for f in ("budget_metrics.csv", "extra_unique_illicit.csv", "test_proxy_metrics.csv", "test_proxy_ranks.csv",
               "ranked_review_transactions.csv", "final_summary.json", "phase08_E_final_results.zip"):
         assert (e_dir / f).exists(), f
