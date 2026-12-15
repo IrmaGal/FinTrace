@@ -138,11 +138,26 @@ Reprodukcija score-only brojeva iz Eksperimenta 7 je tačna (49 / 153 / 187, 8 /
 
 ## Sintetički test
 
-REZULTATI SE UPISUJU NAKON POKRETANJA FAZE F.
-
 Odvojen od Elliptic++ i od svih stvarnih oznaka. Četiri **usmjerena aciklična** obrasca (lanac, fan-in, fan-out, „dijamant" koji se grana pa spaja) umetnuta su u šumovite grupe (dodatne TX, odbačene i dodatne veze). Veličine i šum su jednako raspoređeni po klasama, pa veličina sama ne rješava zadatak; train, validacija i test koriste različite seedove generatora, a „veliki" test koristi veličine 21–40 koje se u treningu ne pojavljuju. Modeli: kontrola veličine, S1 (usmjerene osobine), S1 samo s osobinama bez smjera i S3. Slučajna tačnost je 25%. Zadatak B (rekonstrukcija granica) i pretraga sličnih grupa **nisu rađeni**.
 
 Ovaj test pokazuje šta modeli mogu prepoznati u kontrolisanim uslovima; ne govori ništa o stvarnim obrascima pranja novca.
+
+Tačnost prepoznavanja tipa obrasca (400 grupa po klasi u treningu, po 100 u testu; tri seeda za S1 i S3):
+
+| Model | Test (veličine 6–20) | Test, velike grupe (21–40) |
+|---|---:|---:|
+| Kontrola veličine | 0,237 | 0,250 |
+| S1 bez osobina koje zavise od smjera | 0,550 | 0,595 |
+| S1 (osobine sa smjerom) | 0,980 | 1,000 |
+| S3 (GraphSAGE sa smjerom) | 0,990 | 1,000 |
+
+Po nivou šuma (test, tačnost): bez šuma S1 0,987, S3 0,987; šum 0,3 S1 0,992, S3 1,000; šum 0,6 S1 0,957, S3 0,983. Matrica konfuzije za S1 bez smjera pokazuje da on skoro uvijek prepoznaje „dijamant" (96 od 100), ali lanac, fan-in i fan-out miješa međusobno (npr. 39 grupa fan-in proglasi lancem i 31 fan-outom). To je očekivano: bez smjera su ti obrasci iste zvijezde ili puta.
+
+Šta test pokazuje i šta ne pokazuje:
+
+- **Smjer veza je presudan.** Model bez osobina koje zavise od smjera ostaje na ~55–60%, a kontrola veličine na slučajnih 25%. Zato Exp7 sintetika, koja je gubila smjer, nije mogla razlikovati lanac, fan-in i fan-out.
+- **S1 i S3 se ne mogu razlikovati.** Oba prepoznaju obrasce gotovo savršeno, uključujući veličine koje nisu viđene u treningu. Zadatak je dakle prelagan da bi razdvojio tabelarni model od GraphSAGE-a, a šum 0,6 ga nije bitno otežao. To je u skladu sa stvarnim podacima, gdje S1, S2 i S3 također nisu razdvojivi.
+- Rezultat pokazuje da modeli **mogu** čitati poznatu usmjerenu strukturu. Ne dokazuje da stvarni signal u Elliptic++ ima takav čist strukturni oblik; slabost na stvarnim podacima vjerovatno ne potiče od nemogućnosti čitanja strukture, ali ovaj test to ne dokazuje.
 
 ## Pokretanje i implementacija
 
@@ -185,11 +200,11 @@ Testovi pokrivaju provjeru ulaza i otiska, klase veličina i pokrivanje svake tr
 - Skorovi i embeddingi iz Exp6 nasljeđuju rizik originalnih karakteristika (Šafář i saradnici, 2026). Strukturni modeli ovdje ne koriste sirove karakteristike transakcija.
 - Samo jedan generator kandidata (Leiden, rezolucija 1, grupe do 710 TX). Velike grupe troše budžet; nije ispitano dijeljenje velikih grupa.
 - Nema testa statističke značajnosti na testu; bootstrap intervali na validaciji i vremenskoj provjeri pretpostavljaju nezavisne grupe, a susjedni koraci dijele adrese.
-- Sintetika pokriva samo prepoznavanje tipa obrasca; motivi favorizuju metode koje gledaju strukturu susjedstva.
+- Sintetika pokriva samo prepoznavanje tipa obrasca; motivi favorizuju metode koje gledaju strukturu susjedstva, a zadatak je prelagan da razdvoji S1 od S3.
 
 ## Zaključak
 
-Na pomoćnom zadatku struktura grupe nosi stvaran, ali umjeren signal (AP oko 3,5 puta iznad slučajnog i jasno iznad veličine grupe), pri čemu jednostavniji XGBoost i MLP ne zaostaju za GraphSAGE-om. Taj signal se **ne pretvara u više pronađenih poznatih illicit transakcija pri istom budžetu**: score-only je jednak ili bolji, a u kasnim koracima 43–49 nijedna metoda ne nadmašuje slučajan izbor. Eksperiment je time odgovorio na postavljeno pitanje negativno, uz dokumentovana ograničenja.
+Na pomoćnom zadatku struktura grupe nosi stvaran, ali umjeren signal (AP oko 3,5 puta iznad slučajnog i jasno iznad veličine grupe), pri čemu jednostavniji XGBoost i MLP ne zaostaju za GraphSAGE-om. Taj signal se **ne pretvara u više pronađenih poznatih illicit transakcija pri istom budžetu**: score-only je jednak ili bolji, a u kasnim koracima 43–49 nijedna metoda ne nadmašuje slučajan izbor. Na kontrolisanom sintetičkom zadatku modeli (S1 i S3) prepoznaju usmjerene obrasce gotovo savršeno, a bez smjera ne mogu razlikovati lanac, fan-in i fan-out. Eksperiment je time odgovorio na postavljeno pitanje negativno, uz dokumentovana ograničenja.
 
 ## Moguć nastavak
 
