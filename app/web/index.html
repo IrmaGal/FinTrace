@@ -1,0 +1,928 @@
+<!doctype html>
+<html lang="bs">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>FinTrace Investigator</title>
+    <link rel="stylesheet" href="/style.css">
+    <link rel="stylesheet" href="/lab.css">
+    <style id="final-style">
+        :root {
+            --page: #f5f6f3;
+            --radius: 9px;
+            --line: #dce3df;
+        }
+        body {
+            font-size: 13px;
+            line-height: 1.45;
+        }
+        .shell {
+            grid-template-columns: 216px minmax(0, 1fr);
+        }
+        .sidebar {
+            padding: 25px 15px 18px;
+            height: 100vh;
+            height: 100dvh;
+        }
+        .sidebar .brand {
+            margin: 0 0 28px 5px;
+            gap: 10px;
+            font-size: 27px;
+        }
+        .sidebar .brand small {
+            font-size: 10px;
+        }
+        #ft-navigation {
+            gap: 4px;
+        }
+        #ft-navigation .nav {
+            padding: 11px 10px;
+            font-size: 13px;
+        }
+        #ft-history-pages {
+            margin: 2px 0 8px 18px;
+            padding-left: 8px;
+        }
+        #ft-history-pages .nav {
+            padding: 8px 10px;
+            font-size: 12px;
+        }
+        .sidebar .about {
+            padding: 10px 5px 0;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            justify-content: flex-start;
+        }
+        main,
+        body.ft-lab-active main,
+        body.ft-evaluation main {
+            padding: 22px 26px 14px !important;
+            width: 100%;
+            max-width: 1500px;
+            margin: 0 auto;
+            height: auto;
+            min-height: 0;
+            zoom: 1;
+        }
+        .top,
+        .ftlab-header,
+        .fte-header,
+        #ft-network-lab .ftlab-header {
+            margin-bottom: 16px;
+        }
+        .top h1,
+        .ftlab-header h1,
+        .fte-header h1 {
+            font-size: 28px;
+            line-height: 1.2;
+            letter-spacing: -.7px;
+            margin: 0;
+        }
+        #context,
+        .fte-header p {
+            font-size: 12px;
+            margin-top: 6px;
+            color: var(--muted);
+        }
+        .section-head {
+            margin-bottom: 10px;
+        }
+        main .history-controls {
+            padding: 13px 15px;
+            margin-bottom: 14px;
+        }
+        main .history-controls label {
+            margin-bottom: 5px;
+        }
+        main .history-controls select,
+        main .history-controls .run {
+            min-height: 36px;
+            height: 36px;
+        }
+        .history-fields {
+            gap: 10px;
+        }
+        main .history-controls .run span {
+            display: none;
+        }
+        #empty.empty {
+            min-height: 180px;
+            padding: 28px;
+        }
+        .stats {
+            margin-bottom: 12px;
+        }
+        .stat {
+            padding: 13px 16px;
+        }
+        .stat-value {
+            font-size: 28px;
+            margin-top: 2px;
+        }
+        .overview-grid {
+            gap: 12px;
+            margin-bottom: 12px;
+        }
+        .panel {
+            padding: 14px 16px;
+        }
+        #distribution .hero-value,
+        #distribution > .sub {
+            display: none;
+        }
+        #distribution .stack {
+            margin: 15px 0 12px;
+        }
+        #distribution .legend {
+            gap: 8px;
+        }
+        #coverage {
+            display: none;
+        }
+        .bar-row {
+            margin: 7px 0;
+        }
+        .table-wrap th,
+        .table-wrap td {
+            padding: 7px 11px;
+        }
+        .table-wrap,
+        .table-wrap table {
+            font-size: 12px;
+        }
+        .compare-panel {
+            margin: 10px 0 12px;
+        }
+        .compare-panel .bar-row {
+            margin: 9px 0;
+        }
+        .graph-panel {
+            min-height: 0;
+        }
+        .filters,
+        .toolbar {
+            margin-bottom: 12px;
+        }
+        footer {
+            margin-top: 16px;
+            padding-top: 10px;
+            font-size: 11px;
+        }
+        #ft-lab-switcher {
+            gap: 18px;
+            margin-bottom: 14px;
+        }
+        #ft-lab-switcher button {
+            padding: 7px 3px 10px;
+            font-size: 13px;
+        }
+        .ftlab-workspace {
+            padding: 16px;
+            border-radius: var(--radius);
+        }
+        .ftlab-workspace-heading,
+        .ftlab-progress,
+        .ftlab-eyebrow {
+            display: none;
+        }
+        .ftlab-header p {
+            display: none;
+        }
+        .ftlab-lessons {
+            gap: 6px;
+            margin-bottom: 12px;
+        }
+        .ftlab-lesson {
+            padding: 8px 11px;
+            font-size: 12px;
+            gap: 8px;
+        }
+        .ftlab-step {
+            width: 22px;
+            height: 22px;
+            font-size: 11px;
+        }
+        .ftlab-controls {
+            gap: 10px 20px;
+            padding-bottom: 12px;
+        }
+        .ftlab-control label {
+            margin-bottom: 5px;
+        }
+        .ftlab-choice {
+            padding: 5px 10px;
+            font-size: 12px;
+        }
+        .ftlab-small,
+        .ftlab-primary,
+        .ftb-open {
+            min-height: 31px;
+            padding: 6px 11px;
+            font-size: 12px;
+        }
+        .ftlab-workspace-grid {
+            grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+            gap: 18px;
+            margin-top: 12px;
+            align-items: start;
+        }
+        .ftlab-explanation {
+            padding-left: 17px;
+        }
+        .ftlab-reading {
+            gap: 9px;
+        }
+        .ftlab-reading h2 {
+            font-size: 21px;
+            line-height: 1.25;
+        }
+        .ftlab-reading h3 {
+            font-size: 13px;
+        }
+        .ftlab-reading p,
+        .ftlab-reading .ftlab-description {
+            font-size: 13px;
+            line-height: 1.45;
+        }
+        .ftlab-insight {
+            background: none;
+            border: 0;
+            border-radius: 0;
+            padding: 0;
+        }
+        .ftlab-insight p {
+            margin: 3px 0 0 !important;
+        }
+        .ftlab-graph,
+        .ftnet-graph {
+            height: clamp(190px, 33vh, 320px);
+        }
+        .ftlab-graph-header {
+            margin-bottom: 8px;
+        }
+        .ftlab-graph-footer,
+        .ftnet-legend {
+            gap: 8px 13px;
+            margin: 8px 0;
+            font-size: 11px;
+        }
+        #ftlab-node-information,
+        #ftnet-details {
+            min-height: 28px;
+            padding-top: 7px;
+            font-size: 11px;
+        }
+        .ftlab-comparison-row,
+        .ftlab-comparison-head {
+            padding: 8px 4px;
+        }
+        .ftlab-comparison-row small {
+            font-size: 11px;
+        }
+        .ftlab-bottom {
+            margin-top: 10px;
+        }
+        .ftnet-stat {
+            padding: 8px 0;
+        }
+        .ftnet-stat strong {
+            font-size: 24px;
+        }
+        .ftnet-table > div {
+            padding: 8px 5px;
+        }
+        .ftnet-footer {
+            margin: 8px 0 0;
+        }
+        .fte-controls {
+            gap: 12px;
+        }
+        .fte-panel {
+            padding: 14px;
+        }
+        .fte-heading {
+            margin-bottom: 12px;
+        }
+        .fte-outcome {
+            margin-bottom: 14px;
+        }
+        #fte-comparison th,
+        #fte-comparison td {
+            padding: 8px 5px;
+        }
+        .fte-temporal {
+            padding: 11px 0;
+        }
+        .fte-note {
+            margin-top: 8px;
+        }
+        button[data-help]:not(.about) {
+            display: inline-grid;
+            place-items: center;
+            vertical-align: middle;
+            width: 19px;
+            height: 19px;
+            min-height: 19px;
+            min-width: 19px;
+            padding: 0;
+            margin: 0 0 0 4px;
+            flex: 0 0 19px;
+            border: 1px solid #bacbc4;
+            border-radius: 50%;
+            background: transparent;
+            color: #54726b;
+            font-size: 11px;
+            font-weight: 650;
+            line-height: 1;
+            box-shadow: none;
+        }
+        button[data-help]:not(.about):hover {
+            background: #e6efea;
+            border-color: #7ba899;
+            color: #146d62;
+        }
+        #help-dialog {
+            width: min(480px, calc(100% - 30px));
+            max-height: 85dvh;
+            padding: 21px;
+        }
+        #help-content p {
+            margin: 0 0 13px;
+            line-height: 1.55;
+        }
+        #help-content strong {
+            color: var(--ink);
+        }
+
+        @media (min-width: 1051px) and (max-height: 800px) {
+            main,
+            body.ft-lab-active main,
+            body.ft-evaluation main {
+                padding: 15px 22px 10px !important;
+            }
+            .ftlab-header,
+            #ft-network-lab .ftlab-header,
+            .fte-header,
+            .top {
+                margin-bottom: 11px;
+            }
+            .ftlab-graph,
+            .ftnet-graph {
+                height: clamp(170px, 30vh, 270px);
+            }
+            .ftlab-workspace,
+            .panel {
+                padding: 12px 14px;
+            }
+            .ftlab-reading {
+                gap: 7px;
+            }
+            .ftlab-lessons {
+                margin-bottom: 9px;
+            }
+        }
+        @media (max-width: 1100px) {
+            .shell {
+                grid-template-columns: 190px minmax(0, 1fr);
+            }
+            .history-fields {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+            main .history-controls .run {
+                grid-column: 1 / -1;
+            }
+            .fte-controls {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+        }
+        @media (max-width: 950px) {
+            .ftlab-workspace-grid,
+            .fte-grid,
+            .overview-grid {
+                grid-template-columns: 1fr;
+            }
+            .ftlab-explanation {
+                border-left: 0;
+                border-top: 1px solid var(--line);
+                padding: 14px 0 0;
+            }
+            .ftlab-lessons {
+                grid-template-columns: repeat(3, minmax(0, 1fr));
+            }
+        }
+        @media (max-width: 690px) {
+            .shell {
+                display: block;
+            }
+            .sidebar {
+                height: auto;
+                position: relative;
+                overflow: visible;
+                padding: 14px;
+            }
+            .sidebar .brand {
+                margin-bottom: 15px;
+            }
+            #ft-navigation {
+                display: flex;
+                flex-wrap: wrap;
+            }
+            #ft-history-pages:not([hidden]) {
+                order: 1;
+                width: 100%;
+                display: flex;
+                flex-wrap: wrap;
+                margin: 0;
+            }
+            main,
+            body.ft-lab-active main,
+            body.ft-evaluation main {
+                padding: 16px !important;
+            }
+            .ftlab-lessons,
+            .history-fields,
+            .fte-controls {
+                grid-template-columns: 1fr;
+            }
+            .ftlab-header h1,
+            .top h1,
+            .fte-header h1 {
+                font-size: 23px;
+            }
+            .ftlab-choices {
+                flex-wrap: wrap;
+            }
+            .ftlab-header,
+            .fte-header {
+                flex-wrap: wrap;
+            }
+        }
+    </style>
+</head>
+<body>
+<div class="shell">
+    <aside class="sidebar">
+        <a class="brand" href="#" data-page="overview">
+            <span class="brand-mark" aria-hidden="true">
+                <i></i><i></i><i></i>
+            </span>
+            <span>
+                fintrace<span class="brand-dot">.</span>
+                <small>Investigator</small>
+            </span>
+        </a>
+        <button class="about" data-help="about">
+            O projektu <span class="help-icon">?</span>
+        </button>
+    </aside>
+    <main>
+        <header class="top">
+            <div>
+                <h1 id="title">Pregled analize</h1>
+                <p id="context">Elliptic++</p>
+            </div>
+        </header>
+        <div id="error" class="error" role="alert" hidden></div>
+        <section class="panel settings history-controls" aria-label="Postavke analize">
+            <div class="history-fields">
+                <div class="history-field">
+                    <label for="model">
+                        Model
+                        <button class="help" data-help="model">?</button>
+                    </label>
+                    <select id="model"></select>
+                </div>
+                <div class="history-field">
+                    <label for="period">
+                        Period
+                        <button class="help" data-help="period">?</button>
+                    </label>
+                    <select id="period"></select>
+                </div>
+                <div class="history-field">
+                    <label for="budget">
+                        Budžet pregleda
+                        <button class="help" data-help="budget">?</button>
+                    </label>
+                    <select id="budget">
+                        <option value="100">100 transakcija</option>
+                        <option value="500" selected>500 transakcija</option>
+                        <option value="1000">1.000 transakcija</option>
+                    </select>
+                </div>
+                <div class="history-field">
+                    <label for="method">
+                        Metoda odabira
+                        <button class="help" data-help="method">?</button>
+                    </label>
+                    <select id="method" disabled>
+                        <option>Nakon analize</option>
+                    </select>
+                </div>
+                <button id="run" class="run" disabled>Pokreni analizu</button>
+            </div>
+            <div id="pending" class="pending" hidden>
+                Postavke su izmijenjene. Pokreni novu analizu.
+            </div>
+        </section>
+        <div id="empty" class="empty">
+            <div>
+                <h2>Nova analiza</h2>
+                <p>Odaberi postavke i pokreni analizu.</p>
+            </div>
+            <button id="emptyRun" class="primary" disabled hidden>
+                Pokreni analizu
+            </button>
+        </div>
+        <div id="results" hidden>
+            <section id="overview" class="page">
+                <div class="stats" id="stats"></div>
+                <div class="overview-grid">
+                    <section class="panel distribution">
+                        <div class="section-head">
+                            <h2>
+                                Sastav odabira
+                                <button class="help" data-help="labels">?</button>
+                            </h2>
+                        </div>
+                        <div id="distribution"></div>
+                        <div id="coverage"></div>
+                    </section>
+                    <section class="panel ranking">
+                        <div class="section-head">
+                            <h2>
+                                Poređenje metoda
+                                <button class="help" data-help="comparison">?</button>
+                            </h2>
+                        </div>
+                        <p class="sub">Pronađene poznate illicit transakcije</p>
+                        <div id="overview-bars"></div>
+                        <button class="text-link" data-page="comparison">
+                            Detalji poređenja
+                        </button>
+                    </section>
+                </div>
+                <section class="panel preview">
+                    <div class="section-head">
+                        <h2>Transakcije za pregled</h2>
+                        <button class="text-link" data-page="transactions">
+                            Otvori listu
+                        </button>
+                    </div>
+                    <div id="preview-table" class="table-wrap"></div>
+                </section>
+            </section>
+            <section id="transactions" class="page" hidden>
+                <div class="section-head toolbar">
+                    <div>
+                        <h2>
+                            Lista transakcija
+                            <button class="help" data-help="transactions">?</button>
+                        </h2>
+                        <p class="sub" id="tx-count"></p>
+                    </div>
+                    <button id="download" class="secondary">Preuzmi CSV</button>
+                </div>
+                <div class="filters">
+                    <input id="search" type="search"
+                           placeholder="Pretraži ID transakcije"
+                           aria-label="Pretraži ID transakcije">
+                    <label class="check">
+                        <input id="reveal" type="checkbox">
+                        Prikaži poznate oznake
+                        <button class="help" data-help="labels">?</button>
+                    </label>
+                </div>
+                <div id="full-table" class="table-wrap"></div>
+                <div class="pagination">
+                    <span id="page-status"></span>
+                    <div>
+                        <button id="prev" class="secondary">Prethodna</button>
+                        <button id="next" class="secondary">Sljedeća</button>
+                    </div>
+                </div>
+            </section>
+            <section id="networks" class="page" hidden>
+                <div class="section-head">
+                    <h2>
+                        Povezane transakcije
+                        <button class="help" data-help="network">?</button>
+                    </h2>
+                </div>
+                <div id="network-empty" class="notice" hidden>
+                    Odabrana metoda ne formira mreže transakcija.
+                </div>
+                <div id="network-body" hidden>
+                    <div class="net-controls">
+                        <label for="group">
+                            Grupa
+                            <button class="help" data-help="group">?</button>
+                            <select id="group"></select>
+                        </label>
+                        <label for="focus">
+                            Fokusna transakcija
+                            <button class="help" data-help="focus">?</button>
+                            <select id="focus"></select>
+                        </label>
+                    </div>
+                    <div class="graph-panel">
+                        <div id="graph-status" class="sub"></div>
+                        <div id="graph"></div>
+                    </div>
+                    <p id="graph-count" class="sub"></p>
+                </div>
+            </section>
+            <section id="comparison" class="page" hidden>
+                <div class="section-head">
+                    <h2>
+                        Učinak metoda
+                        <button class="help" data-help="comparison">?</button>
+                    </h2>
+                    <select id="compare-type" aria-label="Metrika">
+                        <option value="illicit">Poznate illicit</option>
+                        <option value="recall_known_illicit">Pokrivenost illicit</option>
+                        <option value="composition">Sastav odabira</option>
+                    </select>
+                </div>
+                <div id="compare-bars" class="panel compare-panel"></div>
+                <div id="compare-table" class="table-wrap"></div>
+            </section>
+        </div>
+        <footer>
+            <span>Elliptic++ · Historijski podaci</span>
+            <span>Skor modela nije dokaz nezakonitosti.</span>
+        </footer>
+    </main>
+</div>
+<dialog id="help-dialog" aria-labelledby="help-title">
+    <div class="modal-head">
+        <h2 id="help-title"></h2>
+        <button id="close-help" aria-label="Zatvori">×</button>
+    </div>
+    <div id="help-content"></div>
+    <button class="primary" id="help-done">U redu</button>
+</dialog>
+<script src="/app.js" defer></script>
+<script src="/lab.js" defer></script>
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+    document.head.appendChild(document.getElementById("final-style"));
+
+    Object.assign(help, {
+        group: [
+            "Grupa transakcija",
+            [
+                ["", "Grupa koju je metoda izdvojila prema vezama i skorovima. ID služi za razlikovanje grupa."]
+            ]
+        ],
+        focus: [
+            "Fokusna transakcija",
+            [
+                ["", "Odaberi transakciju čije povezano susjedstvo želiš vidjeti unutar grupe. Prikaz je ograničen radi preglednosti."]
+            ]
+        ],
+        budget: [
+            "Budžet pregleda",
+            [
+                ["", "Najveći broj transakcija koje metoda smije izdvojiti za pregled. Budžet nije novčani iznos."]
+            ]
+        ],
+        "ftlab-pattern": [
+            "Obrasci mreže",
+            [
+                ["Chain", "Transakcije su povezane u lanac."],
+                ["Fan-in", "Više transakcija vodi prema jednoj."],
+                ["Fan-out", "Jedna transakcija vodi prema više drugih."],
+                ["Diamond", "Veze se granaju i zatim ponovo spajaju."]
+            ]
+        ],
+        "ftlab-direction": [
+            "Smjer veza",
+            [
+                ["", "Fan-in i Fan-out imaju istu neusmjerenu strukturu. Razlikuje ih smjer. Poređenje predikcija pokazuje da li model koristi tu informaciju."]
+            ]
+        ],
+        "ftnet-method": [
+            "Metode odabira",
+            [
+                ["Score-only", "Bira transakcije prema njihovim pojedinačnim skorovima."],
+                ["Leiden", "Pronalazi zajednice povezanih transakcija i rangira ih prema skorovima."],
+                ["FinTrace F3", "Kreće od transakcija s visokim skorom i proširuje izbor na povezane transakcije."]
+            ]
+        ],
+        "ftnet-signal": [
+            "Pojačani signal",
+            [
+                ["", "Broj transakcija u svakoj referentnoj mreži kojima generator povećava logit. Za isti primjer mijenjaju se skorovi, a struktura grafa ostaje ista."]
+            ]
+        ],
+        "ftnet-members": [
+            "Pokrivenost članova",
+            [
+                ["", "Udio odabranih transakcija među svim članovima referentnih mreža. Na primjer, 12 od 18 daje 66,7%."]
+            ]
+        ],
+        "ftnet-edges": [
+            "Pokrivenost veza",
+            [
+                ["", "Udio originalnih veza referentnih mreža čija su oba kraja među odabranim transakcijama. Visoka pokrivenost članova ne mora značiti da su sačuvane njihove veze."]
+            ]
+        ],
+        "fte-threshold": [
+            "Prag klasifikacije",
+            [
+                ["Originalni pragovi", "Pragovi odabrani na validacijskom skupu tokom eksperimenta."],
+                ["Ručni prag", "Transakcija se označava ako joj je skor veći ili jednak pragu. Promjena praga mijenja klasifikaciju, ne trenira model ponovo."]
+            ]
+        ],
+        "ftb-metrics": [
+            "Serijsko testiranje",
+            [
+                ["Pokrivenost", "Prosjek pokrivenosti članova i veza na 100 istih sintetičkih grafova za sve metode."],
+                ["SD", "Standardna devijacija u postotnim poenima. Manja vrijednost znači manje variranje rezultata."],
+                ["Prvo mjesto", "Broj grafova na kojima je metoda imala najveću pokrivenost veza. Izjednačenja su prikazana odvojeno."]
+            ]
+        ]
+    });
+
+    function addHelp(element, key) {
+        if (!element || element.querySelector('[data-help="' + key + '"]')) {
+            return;
+        }
+
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "help";
+        button.dataset.help = key;
+        button.textContent = "?";
+
+        const field = element.querySelector("select, input");
+        const position = element.querySelector("select, input, output");
+
+        if (field) {
+            if (!field.id) {
+                field.id = "help-field-" + key;
+            }
+            if (element.tagName === "LABEL") {
+                element.htmlFor = field.id;
+            }
+        }
+
+        element.insertBefore(button, position || null);
+    }
+
+    function setText(element, value) {
+        if (element && element.textContent !== value) {
+            element.textContent = value;
+        }
+    }
+
+    function clean() {
+        const pattern = document.getElementById("ftlab");
+
+        if (pattern && !pattern.hidden) {
+            setText(
+                pattern.querySelector(".ftlab-header h1"),
+                "Prepoznavanje obrazaca"
+            );
+
+            const label = pattern.querySelector(".ftlab-control label");
+
+            if (label) {
+                addHelp(
+                    label,
+                    label.textContent.includes("Smjer")
+                        ? "ftlab-direction"
+                        : "ftlab-pattern"
+                );
+            }
+
+            const reading = pattern.querySelector(".ftlab-reading");
+
+            if (reading) {
+                reading.querySelectorAll("h3").forEach(heading => {
+                    if (heading.textContent.trim() === "Strukturne razlike") {
+                        if (heading.nextElementSibling) {
+                            heading.nextElementSibling.hidden = true;
+                        }
+                        heading.hidden = true;
+                    }
+                });
+            }
+        }
+
+        const network = document.getElementById("ft-network-lab");
+
+        if (network && !network.hidden) {
+            const labels = network.querySelectorAll(".ftlab-control label");
+
+            addHelp(labels[0], "ftnet-method");
+            addHelp(labels[1], "budget");
+
+            const tableHead = network.querySelector(".ftnet-table-head");
+
+            if (tableHead) {
+                const cell = tableHead.lastElementChild;
+
+                if (!cell.querySelector("[data-help]")) {
+                    setText(cell, "Pokrivenost članova");
+                }
+
+                addHelp(cell, "ftnet-members");
+            }
+
+            const insight = network.querySelector(".ftlab-insight");
+
+            if (insight) {
+                addHelp(insight.querySelector("strong"), "ftnet-edges");
+
+                const paragraph = insight.querySelector("p");
+
+                if (paragraph) {
+                    paragraph.hidden = true;
+                }
+            }
+
+            setText(
+                network.querySelector(".ftlab-reading > .ftlab-note"),
+                "Simulirani skorovi i jednaki embeddingi."
+            );
+        }
+
+        const evaluationFields = [
+            ["fte-model", "fte-models"],
+            ["fte-period", "period"],
+            ["fte-mode", "fte-threshold"],
+            ["fte-slider", "fte-threshold"]
+        ];
+
+        evaluationFields.forEach(([id, key]) => {
+            const field = document.getElementById(id);
+
+            if (field) {
+                addHelp(field.closest("label"), key);
+            }
+        });
+
+        const benchmark = document.getElementById("ft-benchmark");
+
+        if (benchmark) {
+            addHelp(
+                benchmark.querySelector("select[name=budget]")?.closest("label"),
+                "budget"
+            );
+
+            addHelp(
+                benchmark.querySelector("select[name=signal]")?.closest("label"),
+                "ftnet-signal"
+            );
+
+            addHelp(
+                benchmark.querySelector("#ft-benchmark-title"),
+                "ftb-metrics"
+            );
+
+            setText(
+                benchmark.querySelector(".ftb-explanation"),
+                "Prosjeci na 100 grafova. SD označava variranje pokrivenosti veza."
+            );
+        }
+
+        document.querySelectorAll("button[data-help]").forEach(button => {
+            button.type = "button";
+
+            const title = help[button.dataset.help]?.[0] || "Objašnjenje";
+
+            button.setAttribute("aria-label", title);
+            button.title = title;
+
+            if (!button.classList.contains("about")) {
+                setText(button, "?");
+            }
+        });
+    }
+
+    let scheduled = false;
+
+    const observer = new MutationObserver(() => {
+        if (scheduled) return;
+
+        scheduled = true;
+
+        requestAnimationFrame(() => {
+            scheduled = false;
+            clean();
+        });
+    });
+
+    clean();
+
+    observer.observe(document.body, {
+        childList: true,
+        subtree: true
+    });
+});
+</script>
+</body>
+</html>

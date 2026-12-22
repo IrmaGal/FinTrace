@@ -1,0 +1,351 @@
+
+=================================================================
+1. PYTHON I BIBLIOTEKE
+=================================================================
+Python: 3.11.9 (tags/v3.11.9:de54cf5, Apr  2 2024, 10:12:12) [MSC v.1938 64 bit (AMD64)]
+numpy 2.4.6
+pandas 2.3.3
+scipy 1.17.1
+scikit-learn 1.9.1
+igraph 1.0.0
+networkx 3.6.1
+plotly 6.9.0
+xgboost 3.2.0
+torch 2.16.0+cpu
+torch-geometric NOT INSTALLED
+streamlit 1.68.0
+
+=================================================================
+2. STRUKTURA OUTPUTS FOLDERA
+=================================================================
+outputs\app_data\graph\labels_evaluation_only.csv (458.9 KB)
+outputs\app_data\graph\step_42.npz (248.9 KB)
+outputs\app_data\graph\step_43.npz (183.4 KB)
+outputs\app_data\graph\step_44.npz (157.6 KB)
+outputs\app_data\graph\step_45.npz (192.1 KB)
+outputs\app_data\graph\step_46.npz (129.8 KB)
+outputs\app_data\graph\step_47.npz (165.6 KB)
+outputs\app_data\graph\step_48.npz (124.2 KB)
+outputs\app_data\graph\step_49.npz (86.5 KB)
+outputs\app_data\GraphSAGE\all_scores.csv (1996.8 KB)
+outputs\app_data\GraphSAGE\step_42.npz (897.5 KB)
+outputs\app_data\GraphSAGE\step_43.npz (637.2 KB)
+outputs\app_data\GraphSAGE\step_44.npz (624.9 KB)
+outputs\app_data\GraphSAGE\step_45.npz (719.8 KB)
+outputs\app_data\GraphSAGE\step_46.npz (439.0 KB)
+outputs\app_data\GraphSAGE\step_47.npz (641.7 KB)
+outputs\app_data\GraphSAGE\step_48.npz (371.5 KB)
+outputs\app_data\GraphSAGE\step_49.npz (310.5 KB)
+outputs\app_data\HeteroGraphSAGE\all_scores.csv (2007.5 KB)
+outputs\app_data\HeteroGraphSAGE\step_42.npz (8033.8 KB)
+outputs\app_data\HeteroGraphSAGE\step_43.npz (5547.3 KB)
+outputs\app_data\HeteroGraphSAGE\step_44.npz (4869.4 KB)
+outputs\app_data\HeteroGraphSAGE\step_45.npz (6018.7 KB)
+outputs\app_data\HeteroGraphSAGE\step_46.npz (3987.3 KB)
+outputs\app_data\HeteroGraphSAGE\step_47.npz (5420.1 KB)
+outputs\app_data\HeteroGraphSAGE\step_48.npz (3213.0 KB)
+outputs\app_data\HeteroGraphSAGE\step_49.npz (2638.3 KB)
+outputs\app_data\phase08\members.csv (600.5 KB)
+outputs\app_data\phase08\test_group_scores.csv (34.3 KB)
+outputs\app_data\RATH-Temporal\all_scores.csv (2006.4 KB)
+outputs\app_data\RATH-Temporal\step_42.npz (8294.4 KB)
+outputs\app_data\RATH-Temporal\step_43.npz (5624.3 KB)
+outputs\app_data\RATH-Temporal\step_44.npz (4998.7 KB)
+outputs\app_data\RATH-Temporal\step_45.npz (6148.2 KB)
+outputs\app_data\RATH-Temporal\step_46.npz (4562.4 KB)
+outputs\app_data\RATH-Temporal\step_47.npz (5479.0 KB)
+outputs\app_data\RATH-Temporal\step_48.npz (3454.9 KB)
+outputs\app_data\RATH-Temporal\step_49.npz (2680.8 KB)
+outputs\lab_models\manifest.json (2.0 KB)
+outputs\lab_models\s1_directed.json (1155.3 KB)
+outputs\lab_models\s1_undirected.json (2159.4 KB)
+outputs\lab_models\s3_graphsage.pt (92.7 KB)
+
+=================================================================
+3. TESTIRANJE MODELA
+=================================================================
+
+MODEL: GraphSAGE
+Original threshold: None
+
+Period: all
+Total: 36824
+Unknown: 27983
+AP: 0.5397699390414897
+Original metrics: {'tp': 188, 'fp': 40, 'fn': 220, 'tn': 8393, 'flagged': 1986, 'unknown_flagged': 1758, 'recall': 0.46078431372549017, 'precision': 0.8245614035087719}
+Manual threshold 0.50: {'tp': 206, 'fp': 588, 'fn': 202, 'tn': 7845, 'flagged': 9060, 'unknown_flagged': 8266, 'recall': 0.5049019607843137, 'precision': 0.2594458438287154}
+
+Period: early
+Total: 7140
+Unknown: 4986
+AP: 0.8801299792706764
+Original metrics: {'tp': 186, 'fp': 11, 'fn': 53, 'tn': 1904, 'flagged': 673, 'unknown_flagged': 476, 'recall': 0.7782426778242678, 'precision': 0.9441624365482234}
+Manual threshold 0.50: {'tp': 198, 'fp': 104, 'fn': 41, 'tn': 1811, 'flagged': 2005, 'unknown_flagged': 1703, 'recall': 0.8284518828451883, 'precision': 0.6556291390728477}
+
+Period: late
+Total: 29684
+Unknown: 22997
+AP: 0.03818529531046169
+Original metrics: {'tp': 2, 'fp': 29, 'fn': 167, 'tn': 6489, 'flagged': 1313, 'unknown_flagged': 1282, 'recall': 0.011834319526627219, 'precision': 0.06451612903225806}
+Manual threshold 0.50: {'tp': 8, 'fp': 484, 'fn': 161, 'tn': 6034, 'flagged': 7055, 'unknown_flagged': 6563, 'recall': 0.047337278106508875, 'precision': 0.016260162601626018}
+
+MODEL: HeteroGraphSAGE
+Original threshold: None
+
+Period: all
+Total: 36824
+Unknown: 27983
+AP: 0.5649612378840394
+Original metrics: {'tp': 192, 'fp': 56, 'fn': 216, 'tn': 8377, 'flagged': 2466, 'unknown_flagged': 2218, 'recall': 0.47058823529411764, 'precision': 0.7741935483870968}
+Manual threshold 0.50: {'tp': 208, 'fp': 267, 'fn': 200, 'tn': 8166, 'flagged': 5084, 'unknown_flagged': 4609, 'recall': 0.5098039215686274, 'precision': 0.4378947368421053}
+
+Period: early
+Total: 7140
+Unknown: 4986
+AP: 0.8908303911943044
+Original metrics: {'tp': 191, 'fp': 7, 'fn': 48, 'tn': 1908, 'flagged': 709, 'unknown_flagged': 511, 'recall': 0.799163179916318, 'precision': 0.9646464646464646}
+Manual threshold 0.50: {'tp': 195, 'fp': 48, 'fn': 44, 'tn': 1867, 'flagged': 1237, 'unknown_flagged': 994, 'recall': 0.8158995815899581, 'precision': 0.8024691358024691}
+
+Period: late
+Total: 29684
+Unknown: 22997
+AP: 0.045836648625674534
+Original metrics: {'tp': 1, 'fp': 49, 'fn': 168, 'tn': 6469, 'flagged': 1757, 'unknown_flagged': 1707, 'recall': 0.005917159763313609, 'precision': 0.02}
+Manual threshold 0.50: {'tp': 13, 'fp': 219, 'fn': 156, 'tn': 6299, 'flagged': 3847, 'unknown_flagged': 3615, 'recall': 0.07692307692307693, 'precision': 0.05603448275862069}
+
+MODEL: RATH-FinTrace
+Original threshold: None
+
+Period: all
+Total: 36824
+Unknown: 27983
+AP: 0.5781332301288474
+Original metrics: {'tp': 195, 'fp': 78, 'fn': 213, 'tn': 8355, 'flagged': 2303, 'unknown_flagged': 2030, 'recall': 0.47794117647058826, 'precision': 0.7142857142857143}
+Manual threshold 0.50: {'tp': 210, 'fp': 343, 'fn': 198, 'tn': 8090, 'flagged': 5133, 'unknown_flagged': 4580, 'recall': 0.5147058823529411, 'precision': 0.379746835443038}
+
+Period: early
+Total: 7140
+Unknown: 4986
+AP: 0.8887183881214298
+Original metrics: {'tp': 194, 'fp': 14, 'fn': 45, 'tn': 1901, 'flagged': 738, 'unknown_flagged': 530, 'recall': 0.8117154811715481, 'precision': 0.9326923076923077}
+Manual threshold 0.50: {'tp': 200, 'fp': 63, 'fn': 39, 'tn': 1852, 'flagged': 1324, 'unknown_flagged': 1061, 'recall': 0.8368200836820083, 'precision': 0.7604562737642585}
+
+Period: late
+Total: 29684
+Unknown: 22997
+AP: 0.060034353902503404
+Original metrics: {'tp': 1, 'fp': 64, 'fn': 168, 'tn': 6454, 'flagged': 1565, 'unknown_flagged': 1500, 'recall': 0.005917159763313609, 'precision': 0.015384615384615385}
+Manual threshold 0.50: {'tp': 10, 'fp': 280, 'fn': 159, 'tn': 6238, 'flagged': 3809, 'unknown_flagged': 3519, 'recall': 0.05917159763313609, 'precision': 0.034482758620689655}
+
+STATUS: PASS
+
+=================================================================
+4. PREPOZNAVANJE OBRAZACA
+=================================================================
+chain noise: 0.0 nodes: 8
+   s1_directed chain score: 0.9994 test accuracy: 0.98
+   s1_undirected chain score: 0.564 test accuracy: 0.565
+   s3_graphsage chain score: 0.9984 test accuracy: 0.9875
+chain noise: 0.3 nodes: 10
+   s1_directed chain score: 0.9921 test accuracy: 0.98
+   s1_undirected chain score: 0.4125 test accuracy: 0.565
+   s3_graphsage chain score: 0.9961 test accuracy: 0.9875
+chain noise: 0.6 nodes: 13
+   s1_directed chain score: 0.9546 test accuracy: 0.98
+   s1_undirected fan_out score: 0.4361 test accuracy: 0.565
+   s3_graphsage chain score: 0.9665 test accuracy: 0.9875
+fan_in noise: 0.0 nodes: 8
+   s1_directed fan_in score: 0.9996 test accuracy: 0.98
+   s1_undirected chain score: 0.564 test accuracy: 0.565
+   s3_graphsage fan_in score: 0.9999 test accuracy: 0.9875
+fan_in noise: 0.3 nodes: 10
+   s1_directed fan_in score: 0.9997 test accuracy: 0.98
+   s1_undirected fan_out score: 0.5625 test accuracy: 0.565
+   s3_graphsage fan_in score: 0.9973 test accuracy: 0.9875
+fan_in noise: 0.6 nodes: 13
+   s1_directed fan_in score: 0.9444 test accuracy: 0.98
+   s1_undirected fan_out score: 0.4361 test accuracy: 0.565
+   s3_graphsage fan_in score: 0.8264 test accuracy: 0.9875
+fan_out noise: 0.0 nodes: 8
+   s1_directed fan_out score: 0.9996 test accuracy: 0.98
+   s1_undirected chain score: 0.564 test accuracy: 0.565
+   s3_graphsage fan_out score: 1.0 test accuracy: 0.9875
+fan_out noise: 0.3 nodes: 10
+   s1_directed fan_out score: 0.9996 test accuracy: 0.98
+   s1_undirected chain score: 0.4125 test accuracy: 0.565
+   s3_graphsage fan_out score: 0.9903 test accuracy: 0.9875
+fan_out noise: 0.6 nodes: 13
+   s1_directed fan_out score: 0.9995 test accuracy: 0.98
+   s1_undirected fan_out score: 0.4361 test accuracy: 0.565
+   s3_graphsage fan_out score: 0.9871 test accuracy: 0.9875
+diamond noise: 0.0 nodes: 8
+   s1_directed diamond score: 0.9997 test accuracy: 0.98
+   s1_undirected diamond score: 0.9995 test accuracy: 0.565
+   s3_graphsage diamond score: 0.9999 test accuracy: 0.9875
+diamond noise: 0.3 nodes: 10
+   s1_directed diamond score: 0.9906 test accuracy: 0.98
+   s1_undirected diamond score: 0.9889 test accuracy: 0.565
+   s3_graphsage diamond score: 0.8672 test accuracy: 0.9875
+diamond noise: 0.6 nodes: 13
+   s1_directed fan_out score: 0.6373 test accuracy: 0.98
+   s1_undirected diamond score: 0.8916 test accuracy: 0.565
+   s3_graphsage diamond score: 0.8409 test accuracy: 0.9875
+
+STATUS: PASS
+
+=================================================================
+5. OTKRIVANJE MREZA
+=================================================================
+
+Budget: 6 Signal: 2
+score selected: 6 node recall: 0.3333 edge recall: 0.1333
+leiden selected: 6 node recall: 0.3333 edge recall: 0.3333
+fintrace selected: 6 node recall: 0.2778 edge recall: 0.2667
+
+Budget: 6 Signal: 4
+score selected: 6 node recall: 0.3333 edge recall: 0.2
+leiden selected: 6 node recall: 0.3333 edge recall: 0.3333
+fintrace selected: 6 node recall: 0.2778 edge recall: 0.2667
+
+Budget: 6 Signal: 6
+score selected: 6 node recall: 0.3333 edge recall: 0.1333
+leiden selected: 6 node recall: 0.3333 edge recall: 0.3333
+fintrace selected: 6 node recall: 0.2778 edge recall: 0.2667
+
+Budget: 12 Signal: 2
+score selected: 12 node recall: 0.4444 edge recall: 0.3333
+leiden selected: 12 node recall: 0.6667 edge recall: 0.6667
+fintrace selected: 12 node recall: 0.5 edge recall: 0.4667
+
+Budget: 12 Signal: 4
+score selected: 12 node recall: 0.6667 edge recall: 0.3333
+leiden selected: 12 node recall: 0.6667 edge recall: 0.6667
+fintrace selected: 12 node recall: 0.5 edge recall: 0.4667
+
+Budget: 12 Signal: 6
+score selected: 12 node recall: 0.6667 edge recall: 0.4667
+leiden selected: 12 node recall: 0.6667 edge recall: 0.6667
+fintrace selected: 12 node recall: 0.5556 edge recall: 0.5333
+
+Budget: 18 Signal: 2
+score selected: 18 node recall: 0.6111 edge recall: 0.4667
+leiden selected: 18 node recall: 0.9444 edge recall: 0.9333
+fintrace selected: 18 node recall: 0.7222 edge recall: 0.6667
+
+Budget: 18 Signal: 4
+score selected: 18 node recall: 0.7778 edge recall: 0.6667
+leiden selected: 18 node recall: 0.9444 edge recall: 0.9333
+fintrace selected: 18 node recall: 0.7778 edge recall: 0.7333
+
+Budget: 18 Signal: 6
+score selected: 18 node recall: 0.8889 edge recall: 0.8667
+leiden selected: 18 node recall: 0.9444 edge recall: 0.9333
+fintrace selected: 18 node recall: 0.7778 edge recall: 0.7333
+
+STATUS: PASS
+
+=================================================================
+6. SERIJSKO TESTIRANJE
+=================================================================
+{
+  "count": 100,
+  "budget": 12,
+  "signal": 4,
+  "methods": [
+    {
+      "id": "score",
+      "node_mean": 0.5733333333333334,
+      "edge_mean": 0.314,
+      "edge_std": 0.115583543619131,
+      "wins": 1,
+      "ties": 3
+    },
+    {
+      "id": "leiden",
+      "node_mean": 0.6066666666666667,
+      "edge_mean": 0.5586666666666666,
+      "edge_std": 0.11842672371086219,
+      "wins": 46,
+      "ties": 27
+    },
+    {
+      "id": "fintrace",
+      "node_mean": 0.5472222222222223,
+      "edge_mean": 0.514,
+      "edge_std": 0.10426248925988034,
+      "wins": 26,
+      "ties": 25
+    }
+  ]
+}
+
+STATUS: PASS
+
+=================================================================
+7. HISTORIJSKA ANALIZA - RATH
+=================================================================
+             method period  reviewed  illicit  licit  unknown  period_tx  period_illicit  period_licit  recall_known_illicit  precision_labeled  illicit_share_reviewed  base_rate_labeled  earlier_context_share
+  Score-only global  43-49      1000        0     25      975      29684             169          6518              0.000000           0.000000                   0.000           0.025273                    0.0
+Score-only temporal  43-49      1000        0     27      973      29684             169          6518              0.000000           0.000000                   0.000           0.025273                    0.0
+             Leiden  43-49      1000       32    177      791      29684             169          6518              0.189349           0.153110                   0.032           0.025273                    0.0
+        FinTrace F3  43-49      1000        5    146      849      29684             169          6518              0.029586           0.033113                   0.005           0.025273                    0.0
+          Groups S0  43-49      1000        1     96      903      29684             169          6518              0.005917           0.010309                   0.001           0.025273                    0.0
+          Groups S1  43-49      1000        5    206      789      29684             169          6518              0.029586           0.023697                   0.005           0.025273                    0.0
+          Groups S2  43-49      1000        0    124      876      29684             169          6518              0.000000           0.000000                   0.000           0.025273                    0.0
+          Groups S3  43-49      1000        4    216      780      29684             169          6518              0.023669           0.018182                   0.004           0.025273                    0.0
+Score-only global - details verified: 1000
+Score-only temporal - details verified: 1000
+Leiden - details verified: 1000
+FinTrace F3 - details verified: 1000
+Groups S0 - details verified: 1000
+Groups S1 - details verified: 1000
+Groups S2 - details verified: 1000
+Groups S3 - details verified: 1000
+Network visualization: 7 transactions, 0 addresses, 6 edges
+
+STATUS: PASS
+
+=================================================================
+8. HISTORIJSKA ANALIZA - GRAPHSAGE
+=================================================================
+             method period  reviewed  illicit  licit  unknown  period_tx  period_illicit  period_licit  recall_known_illicit  precision_labeled  illicit_share_reviewed  base_rate_labeled  earlier_context_share
+  Score-only global     42       100       56      0       44       7140             239          1915              0.234310           1.000000                    0.56           0.110956                    0.0
+Score-only temporal     42       100       56      0       44       7140             239          1915              0.234310           1.000000                    0.56           0.110956                    0.0
+             Leiden     42       100       44      2       54       7140             239          1915              0.184100           0.956522                    0.44           0.110956                    0.0
+        FinTrace F3     42       100       43      2       55       7140             239          1915              0.179916           0.955556                    0.43           0.110956                    0.0
+Score-only global - details verified: 100
+Score-only temporal - details verified: 100
+Leiden - details verified: 100
+FinTrace F3 - details verified: 100
+
+STATUS: PASS
+
+=================================================================
+9. HISTORIJSKA ANALIZA - HETEROGRAPHSAGE
+=================================================================
+             method period  reviewed  illicit  licit  unknown  period_tx  period_illicit  period_licit  recall_known_illicit  precision_labeled  illicit_share_reviewed  base_rate_labeled  earlier_context_share
+  Score-only global  42-49       500      144      0      356      36824             408          8433              0.352941           1.000000                   0.288           0.046149                    0.0
+Score-only temporal  42-49       500       62      0      438      36824             408          8433              0.151961           1.000000                   0.124           0.046149                    0.0
+             Leiden  42-49       500       59     39      402      36824             408          8433              0.144608           0.602041                   0.118           0.046149                    0.0
+        FinTrace F3  42-49       500       51     41      408      36824             408          8433              0.125000           0.554348                   0.102           0.046149                    0.0
+Score-only global - details verified: 500
+Score-only temporal - details verified: 500
+Leiden - details verified: 500
+FinTrace F3 - details verified: 500
+
+STATUS: PASS
+
+=================================================================
+ZAVRSNI REZULTAT
+=================================================================
+PASS - 3. TESTIRANJE MODELA
+PASS - 4. PREPOZNAVANJE OBRAZACA
+PASS - 5. OTKRIVANJE MREZA
+PASS - 6. SERIJSKO TESTIRANJE
+PASS - 7. HISTORIJSKA ANALIZA - RATH
+PASS - 8. HISTORIJSKA ANALIZA - GRAPHSAGE
+PASS - 9. HISTORIJSKA ANALIZA - HETEROGRAPHSAGE
+
+Uspjesne provjere: 7/7
+
+Dijagnostika zavrsena.
