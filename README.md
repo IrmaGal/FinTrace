@@ -41,7 +41,7 @@ outputs/
     s3_graphsage.pt
 ```
 
-Veliki izlazni artefakti nisu dio izvornog koda u repozitoriju. Potrebno ih je preuzeti iz postojećih rezultata eksperimenata i smjestiti u odgovarajuće direktorije prema prikazanoj strukturi. Bez historijskih izvoza historijska analiza nije dostupna. Ako nedostaju samo sintetički modeli, mogu se ponovo trenirati komandom `python app/lab_models.py` iz aktivnog okruženja. To ne trenira historijske Bitcoin modele.
+Veliki izlazni artefakti nisu dio izvornog koda u repozitoriju. Korisnici koji ne žele samostalno pokretati istraživačke eksperimente mogu preuzeti već pripremljene izlazne podatke za aplikaciju (`app_data/`) putem [Google Drive linka](https://drive.google.com/drive/folders/1e8sjv5l2OAvJtswX0Rjq-DXLod9HZpF8?usp=drive_link) i smjestiti ih u odgovarajući direktorij prema prikazanoj strukturi. Na ovaj način moguće je pokrenuti aplikaciju i pregledati dostupne rezultate bez ponovnog treniranja modela. Korisnici koji žele samostalno generisati izlazne artefakte trebaju ih pripremiti pokretanjem odgovarajućih eksperimenata. Bez historijskih izvoza historijska analiza nije dostupna. Ako nedostaju samo sintetički modeli, mogu se ponovo trenirati komandom `python app/lab_models.py` iz aktivnog okruženja. To ne trenira historijske Bitcoin modele.
 
 Nakon pripreme izlaznih podataka pokrenuti aplikaciju iz aktivnog virtualnog okruženja:
 
@@ -83,7 +83,6 @@ pause
 ## Dalje čitanje
 
 - [Detaljna dokumentacija](DOCUMENTATION.md): pojmovi, način rada, interpretacija, arhitektura i istraživački rezultati.
-- [Demonstracija i odbrana](DEMO.md): preporučeni redoslijed prezentacije.
 - [Izvori podataka](docs/DATASET_I_IZVORI.md) i [Elliptic++](https://github.com/git-disl/EllipticPlusPlus).
 - Eksperimenti [4](docs/README_EXPERIMENT_04.md), [5](docs/README_EXPERIMENT_05.md), [6](docs/README_EXPERIMENT_06.md), [7](docs/README_EXPERIMENT_07.md), [8](docs/README_EXPERIMENT_08.md).
 
